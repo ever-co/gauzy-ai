@@ -64,7 +64,7 @@ ARG OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
 FROM node:26.12.1-alpine3.23 AS dependencies
 
 LABEL maintainer="ever@ever.co"
-LABEL org.opencontainers.image.source="https://github.com/ever-co/ever-gauzy-ai"
+LABEL org.opencontainers.image.source="https://github.com/ever-co/gauzy-ai"
 
 ENV CI=true
 
