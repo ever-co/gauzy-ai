@@ -64,7 +64,6 @@ ARG OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
 FROM node:26.12.1-alpine3.23 AS dependencies
 
 LABEL maintainer="ever@ever.co"
-LABEL org.opencontainers.image.source="https://github.com/ever-co/gauzy-ai"
 
 ENV CI=true
 
@@ -141,6 +140,7 @@ RUN if [ "$NODE_ENV" = "production" ]; then \
 	fi
 
 FROM node:26.12.1-alpine3.23 AS production
+LABEL org.opencontainers.image.source="https://github.com/ever-co/gauzy-ai"
 
 WORKDIR /srv/gauzy-ai
 
