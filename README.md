@@ -53,7 +53,7 @@ Requirements: Node.js 26 (see `.nvmrc`), Yarn 1, PostgreSQL 16+ (or run on sql.j
 
 ```bash
 git clone https://github.com/ever-co/gauzy-ai.git
-cd ever-gauzy-ai
+cd gauzy-ai
 yarn install
 cp .env.sample .env        # fill in what you use: database, AI keys, Langfuse, Novu, Ever ID …
 createdb gauzy_ai          # PostgreSQL: the database named in DB_NAME must exist (migrations create the schema)

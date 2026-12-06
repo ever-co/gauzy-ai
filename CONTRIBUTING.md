@@ -12,7 +12,7 @@ Thank you for considering a contribution. Ever Gauzy AI is part of the [Ever® P
 
 ```bash
 git clone https://github.com/ever-co/gauzy-ai.git
-cd ever-gauzy-ai
+cd gauzy-ai
 yarn install                # Node.js 26 (.nvmrc), Yarn 1
 cp .env.sample .env
 createdb gauzy_ai           # PostgreSQL: the database named in DB_NAME must exist; migrations create the schema
