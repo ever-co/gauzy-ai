@@ -4,15 +4,15 @@ Thank you for considering a contribution. Ever Gauzy AI is part of the [Ever® P
 
 ## Before you start
 
--   Search the [issues](https://github.com/ever-co/ever-gauzy-ai/issues) first; open one for anything larger than a small fix so we can agree on the approach.
+-   Search the [issues](https://github.com/ever-co/gauzy-ai/issues) first; open one for anything larger than a small fix so we can agree on the approach.
 -   Read the [architecture](docs/architecture.md) and, for new capabilities, the [plugins](docs/plugins.md) guide: job sources, AI functions, notifications and integrations are plugins.
 -   Security problems go to <security@ever.co>, not to the issue tracker (see [SECURITY.md](SECURITY.md)).
 
 ## Development setup
 
 ```bash
-git clone https://github.com/ever-co/ever-gauzy-ai.git
-cd ever-gauzy-ai
+git clone https://github.com/ever-co/gauzy-ai.git
+cd gauzy-ai
 yarn install                # Node.js 26 (.nvmrc), Yarn 1
 cp .env.sample .env
 createdb gauzy_ai           # PostgreSQL: the database named in DB_NAME must exist; migrations create the schema

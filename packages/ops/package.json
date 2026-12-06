@@ -7,7 +7,7 @@
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/ever-co/ever-gauzy-ai.git",
+		"url": "https://github.com/ever-co/gauzy-ai.git",
 		"directory": "packages/ops"
 	},
 	"keywords": [

@@ -2,7 +2,7 @@
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 [![Node 26](https://img.shields.io/badge/node-%3E%3D26-brightgreen.svg)](.nvmrc)
-[![CI](https://github.com/ever-co/ever-gauzy-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/ever-co/ever-gauzy-ai/actions/workflows/ci.yml)
+[![CI](https://github.com/ever-co/gauzy-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/ever-co/gauzy-ai/actions/workflows/ci.yml)
 
 ## 🌟 What is it
 
@@ -12,7 +12,7 @@ APIs and services that gather, analyze and act on business data for the Ever Gau
 
 Ever® Gauzy AI™ Platform is a part of our larger Open Platform for **On-Demand and Sharing Economies** - [Ever® Platform™](https://ever.co).
 
-Gauzy AI is a mini-platform: a set of APIs that wrap AI-related capabilities the [Ever® Gauzy™](https://github.com/ever-co/ever-gauzy) platform (and any other client) can use — job search across many sources, AI matching and scoring, proposal and screening-answer generation, screenshot analysis, notifications and scheduled background work — organized as [plugins](docs/plugins.md) and secured per tenant.
+Gauzy AI is a mini-platform: a set of APIs that wrap AI-related capabilities the [Ever® Gauzy™](https://github.com/ever-co/gauzy) platform (and any other client) can use — job search across many sources, AI matching and scoring, proposal and screening-answer generation, screenshot analysis, notifications and scheduled background work — organized as [plugins](docs/plugins.md) and secured per tenant.
 
 ## ✨ Features
 
@@ -26,7 +26,7 @@ Main features:
 
 What the API does today:
 
--   **Job search**: per-employee search criteria run against every enabled job source — the [Ever Jobs API](https://github.com/ever-jobs/ever-jobs) (25+ job boards), Upwork through its official API, and previously stored posts — on a schedule or on demand
+-   **Job search**: per-employee search criteria run against every enabled job source — the [Ever Jobs API](https://github.com/ever-co/jobs) (25+ job boards), Upwork through its official API, and previously stored posts — on a schedule or on demand
 -   **AI matching and scoring**: every job ↔ employee match gets a 0–100 score with evidence, risk flags and a recommendation (OpenRouter / OpenAI through the Vercel AI SDK), with a minimum-rate rule for hourly work
 -   **Proposals and screening answers**: AI-written from the person's own template and the job post, for the person to review and send
 -   **Screenshot analysis**: work-relatedness and activity description of uploaded screenshots or screenshot URLs
@@ -52,8 +52,8 @@ The Ever Gauzy AI Platform is used by the Ever Gauzy Platform via a special inte
 Requirements: Node.js 26 (see `.nvmrc`), Yarn 1, PostgreSQL 16+ (or run on sql.js without a database server).
 
 ```bash
-git clone https://github.com/ever-co/ever-gauzy-ai.git
-cd ever-gauzy-ai
+git clone https://github.com/ever-co/gauzy-ai.git
+cd gauzy-ai
 yarn install
 cp .env.sample .env        # fill in what you use: database, AI keys, Langfuse, Novu, Ever ID …
 createdb gauzy_ai          # PostgreSQL: the database named in DB_NAME must exist (migrations create the schema)
