@@ -138,6 +138,7 @@
 		"zod": "^4.6.7"
 	},
 	"resolutions": {
+		"@nestjs/graphql/ws": "^8.23.2",
 		"jackspeak": "2.1.1"
 	},
 	"devDependencies": {
