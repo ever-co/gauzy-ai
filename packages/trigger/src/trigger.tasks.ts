@@ -4,6 +4,7 @@
  * NestJS imports).
  */
 export const TRIGGER_TASKS = {
+	protectedAnalysis: 'protected-analysis',
 	/** `POST /api/ops/score`: AI-scores matches stored without a score (src/trigger/ai-scoring.ts). */
 	scoreMatches: 'score-matches',
 	/** `POST /api/employee/job/application/process` for one match (src/trigger/ai-scoring.ts). */

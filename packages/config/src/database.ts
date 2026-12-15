@@ -12,6 +12,7 @@ import {
 	Organization,
 	Tenant,
 	TenantApiKey,
+	ProtectedAnalysisJob,
 	User,
 	SourceConfig,
 	JobSearchCriterion
@@ -30,6 +31,7 @@ export const Entities = [
 	// Core entities
 	Tenant,
 	TenantApiKey,
+	ProtectedAnalysisJob,
 	Organization,
 	User,
 	Employee,
