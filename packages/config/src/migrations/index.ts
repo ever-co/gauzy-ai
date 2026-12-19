@@ -6,6 +6,7 @@ import { AddMatchScoringAttempts1793477758501 } from './1793477758501-AddMatchSc
 import { AddUserEmailLowerIndex1793480000000 } from './1793480000000-AddUserEmailLowerIndex';
 import { AddJobPostIngestedBy1793562302557 } from './1793562302557-AddJobPostIngestedBy';
 import { AddEmployeeJobPostPairUnique1793579883247 } from './1793579883247-AddEmployeeJobPostPairUnique';
+import { ProtectedAnalysis1797450000000 } from './1797450000000-ProtectedAnalysis';
 
 /**
  * Ordered list of PostgreSQL migrations. Registered on the application DataSource
@@ -29,4 +30,5 @@ export const Migrations: Array<new () => MigrationInterface> = [
 	AddUserEmailLowerIndex1793480000000,
 	AddJobPostIngestedBy1793562302557,
 	AddEmployeeJobPostPairUnique1793579883247,
+	ProtectedAnalysis1797450000000,
 ];

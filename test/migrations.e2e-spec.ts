@@ -90,7 +90,7 @@ describeIfPg('database migrations (PostgreSQL)', () => {
 		const applied = await ds.runMigrations();
 		expect(applied.map((m) => m.name)).toEqual(migrationNames());
 		const qr = ds.createQueryRunner();
-		for (const table of ['tenant', 'tenant_api_key', 'user', 'employee', 'job_post', 'employee_job_post', 'employee_job_application', TABLE, 'source_config', 'automation_task']) {
+		for (const table of ['tenant', 'tenant_api_key', 'user', 'employee', 'job_post', 'employee_job_post', 'employee_job_application', TABLE, 'source_config', 'automation_task', 'protected_analysis_job']) {
 			expect(await qr.hasTable(table)).toBe(true);
 		}
 		await qr.release();

@@ -11,9 +11,11 @@
  * | daily-digest        | scheduled | POST /api/ops/digest                                     | 08:00            |
  * | cleanup-stale-tasks | scheduled | POST /api/ops/cleanup-stale-tasks                        | 02:00            |
  * | score-pending-matches | scheduled | POST /api/ops/score                                    | hourly (:15)     |
+ * | protected-analysis | event     | POST /api/protected-analysis/run (opaque job ID only)    | on demand        |
  * | score-matches       | event     | POST /api/ops/score                                      | on demand        |
  * | process-application | event     | POST /api/employee/job/application/process (tenant key)  | on demand        |
  */
 export { crawlJobsTask, livenessCheckTask } from './crawl-jobs';
 export { dailyDigestTask, cleanupStaleTasksTask } from './daily-digest';
 export { scorePendingMatchesTask, scoreMatchesTask, processApplicationTask } from './ai-scoring';
+export { protectedAnalysisTask } from './protected-analysis';

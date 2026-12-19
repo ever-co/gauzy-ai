@@ -1,3 +1,8 @@
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { ProtectedAnalysisJob } from '@packages/entities/protectedAnalysisJob.entity';
+import { ReviewModel } from '@packages/ai/review-model';
+import { AnalysisJobs } from './analysis-jobs.service';
+import { AnalysisController } from './analysis.controller';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TriggerService } from './trigger.service';
@@ -9,8 +14,9 @@ import config, { ConfigurationService } from '@packages/config';
  * disabled, the in-process SchedulerService (packages/ops) runs the periodic jobs.
  */
 @Module({
-	imports: [ConfigModule.forRoot({ load: [config] })],
-	providers: [ConfigurationService, TriggerService],
+	controllers: [AnalysisController],
+	imports: [TypeOrmModule.forFeature([ProtectedAnalysisJob]), ConfigModule.forRoot({ load: [config] })],
+	providers: [ConfigurationService, TriggerService, ReviewModel, AnalysisJobs],
 	exports: [TriggerService],
 })
 export class TriggerModule {}
