@@ -75,11 +75,11 @@ graph LR
 
 | System                       | Purpose                                                                                          | Repository                         |
 | ---------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------- |
-| **Ever Gauzy API**           | Core business: tenants, orgs, users, employees, roles, campaigns, pipelines, criteria, templates | `ever-co/ever-gauzy`               |
-| **Ever Gauzy AI API**        | AI/crawler: job searching, matching, scoring, proposal generation, automation tasks              | `ever-co/ever-gauzy-ai`            |
-| **Ever Hust**                | SaaS frontend: browse jobs, apply, track, configure, AI chat                                     | `ever-hust/ever-hust`                |
-| **Ever Jobs API**            | Job aggregation: collects listings from 60+ job boards / ATS platforms through their public listings and APIs, normalizes data | `ever-jobs/ever-jobs`                |
-| **Ever Gauzy AI Automation** | Client-side companion: presents prepared proposals; the person reviews and submits applications   | `ever-co/ever-gauzy-ai-automation` |
+| **Ever Gauzy API**           | Core business: tenants, orgs, users, employees, roles, campaigns, pipelines, criteria, templates | `ever-co/gauzy`               |
+| **Ever Gauzy AI API**        | AI/crawler: job searching, matching, scoring, proposal generation, automation tasks              | `ever-co/gauzy-ai`            |
+| **Ever Hust**                | SaaS frontend: browse jobs, apply, track, configure, AI chat                                     | `ever-co/hust`                |
+| **Ever Jobs API**            | Job aggregation: collects listings from 60+ job boards / ATS platforms through their public listings and APIs, normalizes data | `ever-co/jobs`                |
+| **Ever Gauzy AI Automation** | Client-side companion: presents prepared proposals; the person reviews and submits applications   | `ever-co/gauzy-ai-automation` |
 
 > [!NOTE]
 > **Ever Hust is a standalone product and its integration with Gauzy / Gauzy AI is optional.**

@@ -9,3 +9,5 @@ export * from './tenantApiKey.entity';
 export * from './user.entity';
 export * from './sourceConfig.entity';
 export * from './jobSearchCriterion.entity';
+
+export * from './protectedAnalysisJob.entity';

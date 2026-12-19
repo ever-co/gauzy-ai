@@ -337,7 +337,7 @@ The `command` field is a JSON string. Its structure varies by `commandType`:
 
 ### The Automation Client
 
-The **Ever Gauzy AI Automation** system (`ever-co/ever-gauzy-ai-automation`) runs on employee PCs and consists of:
+The **Ever Gauzy AI Automation** system (`ever-co/gauzy-ai-automation`) runs on employee PCs and consists of:
 
 | Component           | Technology           | Purpose                                                     |
 | ------------------- | -------------------- | ----------------------------------------------------------- |

@@ -13,10 +13,10 @@
 	"homepage": "https://gauzy.co",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/ever-co/ever-gauzy-ai.git"
+		"url": "https://github.com/ever-co/gauzy-ai.git"
 	},
 	"bugs": {
-		"url": "https://github.com/ever-co/ever-gauzy-ai/issues"
+		"url": "https://github.com/ever-co/gauzy-ai/issues"
 	},
 	"scripts": {
 		"prebuild": "rimraf dist && rimraf tsconfig.tsbuildinfo && rimraf src/schemas/schema.graphql",
