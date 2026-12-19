@@ -17,9 +17,9 @@ describe('protected analysis worker', () => {
 			GAUZY_AI_API_URL: 'https://ai.example',
 			GAUZY_ANALYSIS_WORKER_KEY: key,
 		};
-		global.fetch = jest.fn(async () =>
-			Response.json({ job, state: 'returned' }),
-		);
+		global.fetch = jest
+			.fn()
+			.mockResolvedValue(Response.json({ job, state: 'returned' }));
 	});
 	afterEach(() => {
 		process.env = env;

@@ -16,7 +16,7 @@ import { AnalysisController } from './analysis.controller';
 import { AnalysisJobs } from './analysis-jobs.service';
 import type { TriggerService } from './trigger.service';
 
-jest.mock('./trigger.service', () => ({ TriggerService: class {} }));
+jest.mock('./trigger.service', () => ({ TriggerService: jest.fn() }));
 
 describe('protected analysis', () => {
 	const env = process.env;
@@ -112,7 +112,7 @@ describe('protected analysis', () => {
 		};
 		token = signed(grant, 'gauzy-analysis-grant');
 		calls = [];
-		global.fetch = jest.fn(async (url: unknown, init?: RequestInit) => {
+		global.fetch = jest.fn((url: unknown, init?: RequestInit) => {
 			const body = JSON.parse(String(init?.body));
 			const headers = init?.headers as Record<string, string>;
 			expect(init?.redirect).toBe('error');
@@ -122,17 +122,19 @@ describe('protected analysis', () => {
 				expect(body.messages[1].content).toBe(JSON.stringify(fields));
 				expect(headers['Idempotency-Key']).toBe(grant.job);
 				expect(headers['X-Analysis-Proof']).toBeUndefined();
-				return Response.json({
-					model: body.model,
-					choices: [
-						{
-							message: {
-								role: 'assistant',
-								content: '{"draft":"For review"}',
+				return Promise.resolve(
+					Response.json({
+						model: body.model,
+						choices: [
+							{
+								message: {
+									role: 'assistant',
+									content: '{"draft":"For review"}',
+								},
 							},
-						},
-					],
-				});
+						],
+					}),
+				);
 			}
 			const action = String(url).split('/').pop();
 			calls.push(action);
@@ -147,12 +149,15 @@ describe('protected analysis', () => {
 				aud: 'gauzy',
 				iss: 'gauzy-ai',
 			});
-			if (action === 'read') return Response.json({ fields });
+			if (action === 'read')
+				return Promise.resolve(Response.json({ fields }));
 			expect(body).toEqual({
 				job: grant.job,
 				result: { draft: 'For review' },
 			});
-			return Response.json({ job: grant.job, state: 'returned' });
+			return Promise.resolve(
+				Response.json({ job: grant.job, state: 'returned' }),
+			);
 		});
 	});
 	afterEach(() => {
@@ -267,6 +272,55 @@ describe('protected analysis', () => {
 			).sealed,
 		).toBeNull();
 	});
+	it.each(['truncated', 'changed'])(
+		'rejects a %s stored receipt before reading any input',
+		async (damage) => {
+			const { job } = grant;
+			await api.enqueue({}, { grant: token });
+			const jobs = data.getRepository(ProtectedAnalysisJob);
+			const row = await jobs.findOneByOrFail({ job });
+			const bytes = Buffer.from(row.sealed, 'base64url');
+			bytes[12] ^= 1;
+			const sealed =
+				damage === 'truncated' ? bytes.subarray(0, 27) : bytes;
+			await jobs.update(
+				{ job },
+				{ sealed: sealed.toString('base64url') },
+			);
+			await expect(api.run(headers, { job })).resolves.toEqual({
+				job,
+				state: 'denied',
+			});
+			expect((await jobs.findOneByOrFail({ job })).sealed).toBeNull();
+			expect(global.fetch).not.toHaveBeenCalled();
+		},
+	);
+
+	it('rejects malformed or partial model responses without a fallback', async () => {
+		const message = {
+			role: 'assistant',
+			content: '{"draft":"For review"}',
+		};
+		for (const choices of [
+			null,
+			[],
+			[null],
+			[{ message: null }],
+			[{ message, finish_reason: 'length' }],
+			[{ message, finish_reason: false }],
+		]) {
+			global.fetch = jest
+				.fn()
+				.mockResolvedValue(
+					Response.json({ model: 'Qwen/Qwen4-35B-A3B', choices }),
+				);
+			await expect(model.evaluate(grant, fields)).rejects.toThrow(
+				'Analysis unavailable',
+			);
+			expect(global.fetch).toHaveBeenCalledTimes(1);
+		}
+	});
+
 	it('denies a queued job if the scoped grant is withdrawn', async () => {
 		await api.enqueue({}, { grant: token });
 		process.env.GAUZY_ANALYSIS_RULES = '[]';
@@ -293,7 +347,7 @@ describe('protected analysis', () => {
 			{ content: '{"draft":"x","send":true}' },
 			{ content: '{"draft":"x"}', tool_calls: [] },
 		]) {
-			global.fetch = jest.fn(async () =>
+			global.fetch = jest.fn().mockResolvedValue(
 				Response.json({
 					model: 'Qwen/Qwen4-35B-A3B',
 					choices: [{ message: { role: 'assistant', ...extra } }],
@@ -318,9 +372,11 @@ describe('protected analysis', () => {
 
 	it('terminates on a denied read and never sends an answer or fallback', async () => {
 		process.env.GAUZY_ANALYSIS_DISPATCH = 'inline';
-		global.fetch = jest.fn(
-			async () => new Response('private failure', { status: 403 }),
-		);
+		global.fetch = jest
+			.fn()
+			.mockResolvedValue(
+				new Response('private failure', { status: 403 }),
+			);
 		await expect(api.enqueue({}, { grant: token })).resolves.toEqual({
 			job: grant.job,
 			state: 'denied',

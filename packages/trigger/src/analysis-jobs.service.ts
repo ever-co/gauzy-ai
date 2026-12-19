@@ -38,7 +38,9 @@ function sealKey() {
 
 function seal(grant: string) {
 	const iv = randomBytes(12);
-	const cipher = createCipheriv('aes-256-gcm', sealKey(), iv);
+	const cipher = createCipheriv('aes-256-gcm', sealKey(), iv, {
+		authTagLength: 16,
+	});
 	const sealed = Buffer.concat([
 		cipher.update(grant, 'utf8'),
 		cipher.final(),
@@ -50,10 +52,13 @@ function seal(grant: string) {
 
 function open(value: string) {
 	const bytes = Buffer.from(value, 'base64url');
+	// A receipt contains a 12-byte IV, a full 16-byte tag and a non-empty sealed grant.
+	requireValid(bytes.length > 28 && bytes.toString('base64url') === value);
 	const cipher = createDecipheriv(
 		'aes-256-gcm',
 		sealKey(),
 		bytes.subarray(0, 12),
+		{ authTagLength: 16 },
 	);
 	cipher.setAuthTag(bytes.subarray(12, 28));
 	return Buffer.concat([
@@ -64,12 +69,20 @@ function open(value: string) {
 
 @Injectable()
 export class AnalysisJobs {
+	private readonly jobs: Repository<ProtectedAnalysisJob>;
+	private readonly model: ReviewModel;
+	private readonly trigger: TriggerService;
+
 	constructor(
 		@InjectRepository(ProtectedAnalysisJob)
-		private readonly jobs: Repository<ProtectedAnalysisJob>,
-		private readonly model: ReviewModel,
-		private readonly trigger: TriggerService,
-	) {}
+		jobs: Repository<ProtectedAnalysisJob>,
+		model: ReviewModel,
+		trigger: TriggerService,
+	) {
+		this.jobs = jobs;
+		this.model = model;
+		this.trigger = trigger;
+	}
 
 	private authorize(token: string) {
 		const grant = verifyAnalysisGrant(token);
@@ -120,7 +133,7 @@ export class AnalysisJobs {
 			inline ||
 				(process.env.GAUZY_ANALYSIS_DISPATCH === 'trigger' &&
 					this.trigger.isEnabled() &&
-					(process.env.GAUZY_ANALYSIS_WORKER_KEY?.length || 0) >= 32),
+					(process.env.GAUZY_ANALYSIS_WORKER_KEY?.length ?? 0) >= 32),
 		);
 		// Expired grants cannot be resubmitted. Sweep old receipts on each authorized admission.
 		await this.jobs.delete({ expires: LessThanOrEqual(timestamp()) });
@@ -150,7 +163,7 @@ export class AnalysisJobs {
 		return this.summary(await this.lookup(job));
 	}
 
-	private async call(
+	private call(
 		grant: Grant,
 		origin: string,
 		token: string,

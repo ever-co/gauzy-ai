@@ -33,7 +33,11 @@ function serviceOnly(headers: Record<string, unknown>) {
 @Public()
 @Controller('api/protected-analysis')
 export class AnalysisController {
-	constructor(private readonly jobs: AnalysisJobs) {}
+	private readonly jobs: AnalysisJobs;
+
+	constructor(jobs: AnalysisJobs) {
+		this.jobs = jobs;
+	}
 
 	@Post('jobs')
 	@HttpCode(200)

@@ -25,8 +25,12 @@ const CAPABILITY = {
 /** A single operator-selected deployment. Never send delegated fields through normal chat or tracing. */
 @Injectable()
 export class ReviewModel {
+	private readonly plugins?: PluginRegistry;
+
 	// The schema generator loads AiModule without the application plugin registry.
-	constructor(@Optional() private readonly plugins?: PluginRegistry) {}
+	constructor(@Optional() plugins?: PluginRegistry) {
+		this.plugins = plugins;
+	}
 
 	authorize(grant: Grant) {
 		requireValid(
@@ -39,7 +43,7 @@ export class ReviewModel {
 			deployment: string;
 			tokenEnv: string;
 			vision?: boolean;
-		}[] = JSON.parse(process.env.GAUZY_ANALYSIS_TARGETS || '[]');
+		}[] = JSON.parse(process.env.GAUZY_ANALYSIS_TARGETS ?? '[]');
 		const matches = entries.filter(
 			(row) => row.tenant === grant.tenant && row.org === grant.org,
 		);
@@ -115,34 +119,34 @@ export class ReviewModel {
 			grant.exp,
 			32000,
 		);
-		const response = raw as {
-			model: string;
-			choices: {
-				finish_reason?: string;
-				message: {
-					content: string;
-					role: string;
-					tool_calls?: unknown;
-					function_call?: unknown;
-				};
-			}[];
-		};
-		const answer = response?.choices?.[0]?.message?.content;
-		const choice = response?.choices?.[0];
-		requireValid(
-			response?.model === model &&
-				Array.isArray(response.choices) &&
-				response.choices.length === 1 &&
-				choice?.message?.role === 'assistant' &&
-				choice.message.tool_calls == null &&
-				choice.message.function_call == null &&
-				(!choice.finish_reason || choice.finish_reason === 'stop') &&
-				typeof answer === 'string' &&
-				answer.length <= 6000,
-		);
+		const answer = responseContent(raw, model);
 		const code = /^```json\r?\n([\s\S]+)\r?\n```$/.exec(answer.trim());
 		const result: unknown = JSON.parse(code?.[1] ?? answer);
 		validateResult(grant.purpose, result);
 		return result;
 	}
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function responseContent(raw: unknown, model: string) {
+	requireValid(isRecord(raw) && raw.model === model);
+	const choices = raw.choices;
+	requireValid(Array.isArray(choices) && choices.length === 1);
+	const choice: unknown = choices[0];
+	requireValid(isRecord(choice));
+	requireValid(
+		choice.finish_reason == null || choice.finish_reason === 'stop',
+	);
+	return assistantText(choice.message);
+}
+
+function assistantText(message: unknown) {
+	requireValid(isRecord(message) && message.role === 'assistant');
+	requireValid(message.tool_calls == null && message.function_call == null);
+	const answer = message.content;
+	requireValid(typeof answer === 'string' && answer.length <= 6000);
+	return answer;
 }

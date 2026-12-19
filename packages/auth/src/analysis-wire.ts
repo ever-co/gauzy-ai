@@ -15,12 +15,12 @@ export const PERMITTED = {
 	image: ['image'],
 } as const;
 export type Purpose = keyof typeof PERMITTED;
-export type Scope = {
+export interface Scope {
 	tenant: string;
 	org: string;
 	actor: string;
 	employee: string;
-};
+}
 export type Grant = Scope & {
 	iss: 'gauzy';
 	aud: 'gauzy-ai';
@@ -86,10 +86,13 @@ export function assertText(
 		typeof value === 'string' &&
 			value.trim().length &&
 			value.length <= limit &&
-			!/[\u0000-\u0008\u000b\u000c\u000e-\u001f]|[\w.+-]+@[\w.-]+\.[a-z]{2,}|-----BEGIN |bearer\s|data:image\/|https?:\/\//i.test(
+			!/[\w.+-]+@[\w.-]+\.[a-z]{2,}|-----BEGIN |bearer\s|data:image\/|https?:\/\//i.test(
 				value,
 			),
 	);
+	for (const ch of value) {
+		requireValid(ch >= ' ' || ch === '\n' || ch === '\t' || ch === '\r');
+	}
 }
 
 /** The dedicated vision path takes a small image, never a URL, a file path or transcript text. */
@@ -104,6 +107,13 @@ export function assertImage(value: unknown): asserts value is string {
 		bytes.toString('base64') === value &&
 			bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a',
 	);
+	const { stride, height } = imageDimensions(bytes);
+	const compressed = imageBlocks(bytes);
+	validatePixels(compressed, stride, height);
+}
+
+function imageDimensions(bytes: Buffer) {
+	requireValid(bytes.length >= 33);
 	// Only non-interlaced RGB(A), no text, location, thumbnail or arbitrary extension chunks.
 	const width = bytes.readUInt32BE(16);
 	const height = bytes.readUInt32BE(20);
@@ -117,9 +127,14 @@ export function assertImage(value: unknown): asserts value is string {
 			(bytes[25] === 2 || bytes[25] === 6) &&
 			bytes.readUIntBE(26, 3) === 0,
 	);
+	return { stride: 1 + width * channels, height };
+}
+
+function imageBlocks(bytes: Buffer) {
 	const blocks: Buffer[] = [];
 	let offset = 8;
 	for (;;) {
+		requireValid(offset + 12 <= bytes.length);
 		const length = bytes.readUInt32BE(offset);
 		const type = bytes.subarray(offset + 4, offset + 8).toString('latin1');
 		const end = offset + 8 + length;
@@ -141,8 +156,10 @@ export function assertImage(value: unknown): asserts value is string {
 		}
 		offset = end + 4;
 	}
-	const stride = 1 + width * channels;
-	const compressed = Buffer.concat(blocks);
+	return Buffer.concat(blocks);
+}
+
+function validatePixels(compressed: Buffer, stride: number, height: number) {
 	// Node returns the consumed byte count with info enabled. Its declaration only describes the default overload.
 	const decoded = inflateSync(compressed, {
 		maxOutputLength: height * stride,
@@ -192,7 +209,7 @@ export function validateResult(
 export function currentPolicy(scope: Scope, purpose: Purpose): Policy {
 	requireValid(process.env.GAUZY_ANALYSIS_ENABLED === 'true');
 	const rules: Policy[] = JSON.parse(
-		process.env.GAUZY_ANALYSIS_RULES || 'null',
+		process.env.GAUZY_ANALYSIS_RULES ?? 'null',
 	);
 	requireValid(
 		Array.isArray(rules) &&
@@ -205,10 +222,15 @@ export function currentPolicy(scope: Scope, purpose: Purpose): Policy {
 			rule.actor === scope.actor &&
 			rule.employee === scope.employee,
 	);
+	requireValid(matches.length === 1);
 	const rule = matches[0];
+	validatePolicy(rule, purpose);
+	return rule;
+}
+
+function validatePolicy(rule: Policy, purpose: Purpose) {
 	requireValid(
-		matches.length === 1 &&
-			Number.isSafeInteger(rule.revision) &&
+		Number.isSafeInteger(rule.revision) &&
 			rule.revision > 0 &&
 			Number.isSafeInteger(rule.expires) &&
 			rule.expires > timestamp() &&
@@ -217,7 +239,6 @@ export function currentPolicy(scope: Scope, purpose: Purpose): Policy {
 			rule.purposes.includes(purpose) &&
 			(purpose !== 'image' || rule.images === true),
 	);
-	return rule;
 }
 
 /** HTTPS origins only. Test fixtures can opt into loopback without weakening deployed validation. */
@@ -241,7 +262,7 @@ function encode(value: object) {
 export function signed(value: object, type: string) {
 	const key = createPrivateKey({
 		key: Buffer.from(
-			process.env.GAUZY_ANALYSIS_SIGNING_KEY || '',
+			process.env.GAUZY_ANALYSIS_SIGNING_KEY ?? '',
 			'base64url',
 		),
 		format: 'der',
@@ -263,7 +284,7 @@ export function checked(token: unknown, type: string): unknown {
 	const [header, claims, sig] = token.split('.');
 	const key = createPublicKey({
 		key: Buffer.from(
-			process.env.GAUZY_ANALYSIS_PEER_KEY || '',
+			process.env.GAUZY_ANALYSIS_PEER_KEY ?? '',
 			'base64url',
 		),
 		format: 'der',

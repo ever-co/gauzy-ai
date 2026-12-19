@@ -89,7 +89,7 @@ yarn prompts:seed --check    # report drift only
 ## 🧩 Documentation
 
 -   [Architecture](docs/architecture.md) — system landscape, packages, request lifecycle, scheduling, database, plugins
--   [Protected analysis](docs/protected-analysis.md) — opt-in signed self-review jobs, worker isolation and revocation
+- [Protected analysis](docs/protected-analysis.md) — opt-in signed self-review jobs, worker isolation and revocation
 -   [Plugins](docs/plugins.md) — how capabilities are packaged, built-in plugins, writing a job source, the Upwork plugin
 -   [Authentication & Authorization](docs/authentication.md) — credentials, pipeline, tenant isolation
 -   [API Reference](docs/api-reference.md) — REST and GraphQL
