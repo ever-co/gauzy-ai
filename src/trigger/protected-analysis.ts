@@ -13,14 +13,20 @@ export async function runProtectedAnalysis(payload: { job: string }) {
 		!origin.startsWith('https://') ||
 		Object.keys(payload).length !== 1 ||
 		typeof payload.job !== 'string' ||
-		!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(payload.job)
+		!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
+			payload.job,
+		)
 	)
 		throw new Error('Analysis unavailable');
 	const response = await fetch(origin + '/api/protected-analysis/run', {
 		method: 'POST',
 		redirect: 'error',
 		credentials: 'omit',
-		headers: { 'Content-Type': 'application/json', 'X-Scheduler': 'trigger-dev', 'X-Analysis-Worker': key },
+		headers: {
+			'Content-Type': 'application/json',
+			'X-Scheduler': 'trigger-dev',
+			'X-Analysis-Worker': key,
+		},
 		body: JSON.stringify({ job: payload.job }),
 		signal: AbortSignal.timeout(60000),
 	});

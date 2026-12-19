@@ -1,7 +1,14 @@
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
+import { Test } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
 import { verifyAnalysisGrant } from '@packages/auth/analysis-grant';
-import { checked, type Grant, sha, signed, timestamp } from '@packages/auth/analysis-wire';
+import {
+	checked,
+	type Grant,
+	sha,
+	signed,
+	timestamp,
+} from '@packages/auth/analysis-wire';
 import { ProtectedAnalysisJob } from '@packages/entities/protectedAnalysisJob.entity';
 import { ReviewModel } from '@packages/ai/review-model';
 import { PluginRegistry } from '@packages/plugin/plugin-registry.service';
@@ -14,10 +21,18 @@ jest.mock('./trigger.service', () => ({ TriggerService: class {} }));
 describe('protected analysis', () => {
 	const env = process.env;
 	const original = global.fetch;
-	const scope = { tenant: 'a', org: 'org', actor: 'alice', employee: 'staff' };
+	const scope = {
+		tenant: 'a',
+		org: 'org',
+		actor: 'alice',
+		employee: 'staff',
+	};
 	const fields = { brief: 'Test brief', profile: 'Test skills' };
 	const worker = 'worker-test-key'.repeat(3);
-	const headers = { 'x-scheduler': 'trigger-dev', 'x-analysis-worker': worker };
+	const headers = {
+		'x-scheduler': 'trigger-dev',
+		'x-analysis-worker': worker,
+	};
 	let data: DataSource;
 	let api: AnalysisController;
 	let grant: Grant;
@@ -50,8 +65,12 @@ describe('protected analysis', () => {
 					purposes: ['proposal', 'screening', 'score', 'image'],
 				},
 			]),
-			GAUZY_ANALYSIS_SIGNING_KEY: pair.privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64url'),
-			GAUZY_ANALYSIS_PEER_KEY: pair.publicKey.export({ format: 'der', type: 'spki' }).toString('base64url'),
+			GAUZY_ANALYSIS_SIGNING_KEY: pair.privateKey
+				.export({ format: 'der', type: 'pkcs8' })
+				.toString('base64url'),
+			GAUZY_ANALYSIS_PEER_KEY: pair.publicKey
+				.export({ format: 'der', type: 'spki' })
+				.toString('base64url'),
 			GAUZY_ANALYSIS_TARGETS: JSON.stringify([
 				{
 					tenant: 'a',
@@ -66,7 +85,9 @@ describe('protected analysis', () => {
 			TRIGGER_DEV_ENABLED: 'true',
 			GAUZY_ANALYSIS_WORKER_KEY: worker,
 		};
-		model = new ReviewModel({ isEnabled: () => true } as unknown as PluginRegistry);
+		model = new ReviewModel({
+			isEnabled: () => true,
+		} as unknown as PluginRegistry);
 		trigger = jest.fn().mockResolvedValue('handle');
 		api = new AnalysisController(
 			new AnalysisJobs(data.getRepository(ProtectedAnalysisJob), model, {
@@ -103,13 +124,22 @@ describe('protected analysis', () => {
 				expect(headers['X-Analysis-Proof']).toBeUndefined();
 				return Response.json({
 					model: body.model,
-					choices: [{ message: { role: 'assistant', content: '{"draft":"For review"}' } }],
+					choices: [
+						{
+							message: {
+								role: 'assistant',
+								content: '{"draft":"For review"}',
+							},
+						},
+					],
 				});
 			}
 			const action = String(url).split('/').pop();
 			calls.push(action);
 			expect(headers.Authorization).toBeUndefined();
-			expect(checked(headers['X-Analysis-Proof'], 'gauzy-analysis-proof')).toMatchObject({
+			expect(
+				checked(headers['X-Analysis-Proof'], 'gauzy-analysis-proof'),
+			).toMatchObject({
 				action,
 				job: grant.job,
 				grant: sha(token),
@@ -118,7 +148,10 @@ describe('protected analysis', () => {
 				iss: 'gauzy-ai',
 			});
 			if (action === 'read') return Response.json({ fields });
-			expect(body).toEqual({ job: grant.job, result: { draft: 'For review' } });
+			expect(body).toEqual({
+				job: grant.job,
+				result: { draft: 'For review' },
+			});
 			return Response.json({ job: grant.job, state: 'returned' });
 		});
 	});
@@ -127,8 +160,45 @@ describe('protected analysis', () => {
 		global.fetch = original;
 	});
 
+	it('loads without a plugin registry for schema generation and denies analysis', async () => {
+		const moduleRef = await Test.createTestingModule({
+			providers: [ReviewModel],
+		}).compile();
+		try {
+			expect(() => moduleRef.get(ReviewModel).authorize(grant)).toThrow(
+				'Analysis unavailable',
+			);
+			expect(global.fetch).not.toHaveBeenCalled();
+		} finally {
+			await moduleRef.close();
+		}
+	});
+
+	it('uses the injected registry when the application enables the capability', async () => {
+		const isEnabled = jest.fn().mockReturnValue(true);
+		const moduleRef = await Test.createTestingModule({
+			providers: [
+				ReviewModel,
+				{ provide: PluginRegistry, useValue: { isEnabled } },
+			],
+		}).compile();
+		try {
+			const review = moduleRef.get(ReviewModel);
+			expect(review.authorize(grant).deployment).toBe('test');
+			isEnabled.mockReturnValue(false);
+			expect(() => review.authorize(grant)).toThrow(
+				'Analysis unavailable',
+			);
+			expect(global.fetch).not.toHaveBeenCalled();
+		} finally {
+			await moduleRef.close();
+		}
+	});
+
 	it('rejects tenant-only callers and malformed or mis-scoped grants before dispatch', async () => {
-		await expect(api.enqueue({ 'x-app-id': 'tenant' }, { grant: token })).rejects.toThrow();
+		await expect(
+			api.enqueue({ 'x-app-id': 'tenant' }, { grant: token }),
+		).rejects.toThrow();
 		for (const change of [
 			{ actor: 'other' },
 			{ employee: 'other' },
@@ -158,53 +228,106 @@ describe('protected analysis', () => {
 		await api.enqueue({}, { grant: token });
 		expect(trigger).toHaveBeenCalledTimes(1);
 		expect(trigger).toHaveBeenCalledWith('protected-analysis', { job });
-		const row = await data.getRepository(ProtectedAnalysisJob).findOneByOrFail({ job });
+		const row = await data
+			.getRepository(ProtectedAnalysisJob)
+			.findOneByOrFail({ job });
 		expect(row.sealed).toBeTruthy();
-		expect(JSON.stringify(row)).not.toMatch(/skills|employee|alice|eyJhbGc/);
+		expect(JSON.stringify(row)).not.toMatch(
+			/skills|employee|alice|eyJhbGc/,
+		);
 		await expect(
-			api.enqueue({}, { grant: signed({ ...grant, resource: randomUUID() }, 'gauzy-analysis-grant') }),
+			api.enqueue(
+				{},
+				{
+					grant: signed(
+						{ ...grant, resource: randomUUID() },
+						'gauzy-analysis-grant',
+					),
+				},
+			),
 		).rejects.toThrow();
-		await expect(api.run({ 'x-scheduler': 'trigger-dev' }, { job })).rejects.toThrow();
+		await expect(
+			api.run({ 'x-scheduler': 'trigger-dev' }, { job }),
+		).rejects.toThrow();
 		await expect(api.run(headers, { job, fields })).rejects.toThrow();
-		await Promise.all([api.run(headers, { job }), api.run(headers, { job })]);
-		await expect(api.run(headers, { job })).resolves.toEqual({ job, state: 'returned' });
+		await Promise.all([
+			api.run(headers, { job }),
+			api.run(headers, { job }),
+		]);
+		await expect(api.run(headers, { job })).resolves.toEqual({
+			job,
+			state: 'returned',
+		});
 		expect(calls).toEqual(['read', 'model', 'return']);
-		expect((await data.getRepository(ProtectedAnalysisJob).findOneByOrFail({ job })).sealed).toBeNull();
+		expect(
+			(
+				await data
+					.getRepository(ProtectedAnalysisJob)
+					.findOneByOrFail({ job })
+			).sealed,
+		).toBeNull();
 	});
 	it('denies a queued job if the scoped grant is withdrawn', async () => {
 		await api.enqueue({}, { grant: token });
 		process.env.GAUZY_ANALYSIS_RULES = '[]';
-		await expect(api.run(headers, { job: grant.job })).resolves.toMatchObject({ state: 'denied' });
+		await expect(
+			api.run(headers, { job: grant.job }),
+		).resolves.toMatchObject({ state: 'denied' });
 		expect(calls).toEqual([]);
 	});
 	it('requires the approved plugin, dedicated vision configuration, exact source digest and strict result shape', async () => {
 		expect(() => model.authorize({ ...grant, purpose: 'image' })).toThrow();
 		expect(() =>
-			new ReviewModel({ isEnabled: () => false } as unknown as PluginRegistry).authorize(grant),
+			new ReviewModel({
+				isEnabled: () => false,
+			} as unknown as PluginRegistry).authorize(grant),
 		).toThrow();
-		await expect(model.evaluate(grant, { ...fields, brief: 'Other' })).rejects.toThrow();
-		await expect(model.evaluate(grant, { ...fields, raw: 'extra' })).rejects.toThrow();
+		await expect(
+			model.evaluate(grant, { ...fields, brief: 'Other' }),
+		).rejects.toThrow();
+		await expect(
+			model.evaluate(grant, { ...fields, raw: 'extra' }),
+		).rejects.toThrow();
 		expect(calls).toEqual([]);
-		for (const extra of [{ content: '{"draft":"x","send":true}' }, { content: '{"draft":"x"}', tool_calls: [] }]) {
+		for (const extra of [
+			{ content: '{"draft":"x","send":true}' },
+			{ content: '{"draft":"x"}', tool_calls: [] },
+		]) {
 			global.fetch = jest.fn(async () =>
-				Response.json({ model: 'Qwen/Qwen4-35B-A3B', choices: [{ message: { role: 'assistant', ...extra } }] }),
+				Response.json({
+					model: 'Qwen/Qwen4-35B-A3B',
+					choices: [{ message: { role: 'assistant', ...extra } }],
+				}),
 			);
 			await expect(model.evaluate(grant, fields)).rejects.toThrow();
 		}
 	});
 	it('rejects shared deployment or model credentials across organizations', () => {
 		const [target] = JSON.parse(process.env.GAUZY_ANALYSIS_TARGETS);
-		for (const change of [{ deployment: 'other' }, { tokenEnv: 'GAUZY_ANALYSIS_MODEL_OTHER' }]) {
-			process.env.GAUZY_ANALYSIS_TARGETS = JSON.stringify([target, { ...target, org: 'other', ...change }]);
+		for (const change of [
+			{ deployment: 'other' },
+			{ tokenEnv: 'GAUZY_ANALYSIS_MODEL_OTHER' },
+		]) {
+			process.env.GAUZY_ANALYSIS_TARGETS = JSON.stringify([
+				target,
+				{ ...target, org: 'other', ...change },
+			]);
 			expect(() => model.authorize(grant)).toThrow();
 		}
 	});
 
 	it('terminates on a denied read and never sends an answer or fallback', async () => {
 		process.env.GAUZY_ANALYSIS_DISPATCH = 'inline';
-		global.fetch = jest.fn(async () => new Response('private failure', { status: 403 }));
-		await expect(api.enqueue({}, { grant: token })).resolves.toEqual({ job: grant.job, state: 'denied' });
-		await expect(api.enqueue({}, { grant: token })).resolves.toMatchObject({ state: 'denied' });
+		global.fetch = jest.fn(
+			async () => new Response('private failure', { status: 403 }),
+		);
+		await expect(api.enqueue({}, { grant: token })).resolves.toEqual({
+			job: grant.job,
+			state: 'denied',
+		});
+		await expect(api.enqueue({}, { grant: token })).resolves.toMatchObject({
+			state: 'denied',
+		});
 		expect(global.fetch).toHaveBeenCalledTimes(1);
 		expect(trigger).not.toHaveBeenCalled();
 	});

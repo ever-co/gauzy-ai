@@ -39,7 +39,8 @@ export function verifyAnalysisGrant(token: unknown): Grant {
 			isPurpose(data.purpose) &&
 			data.prompt === 'review-' + data.purpose + '-1' &&
 			data.schema === 1 &&
-			JSON.stringify(data.fields) === JSON.stringify(PERMITTED[data.purpose]) &&
+			JSON.stringify(data.fields) ===
+				JSON.stringify(PERMITTED[data.purpose]) &&
 			typeof data.digest === 'string' &&
 			/^[a-f0-9]{64}$/.test(data.digest),
 	);

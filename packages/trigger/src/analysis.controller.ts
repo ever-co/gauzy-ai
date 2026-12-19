@@ -1,5 +1,14 @@
 import { timingSafeEqual } from 'node:crypto';
-import { Body, Controller, Header, Headers, HttpCode, Post, NotFoundException, UseGuards } from '@nestjs/common';
+import {
+	Body,
+	Controller,
+	Header,
+	Headers,
+	HttpCode,
+	Post,
+	NotFoundException,
+	UseGuards,
+} from '@nestjs/common';
 import { Public } from '@packages/core/decorators/public.decorator';
 import { ExternalSchedulerGuard } from '@packages/plugin/external-scheduler.guard';
 import { isJob, only, requireValid } from '@packages/auth/analysis-wire';
@@ -8,9 +17,15 @@ import { AnalysisJobs } from './analysis-jobs.service';
 function serviceOnly(headers: Record<string, unknown>) {
 	requireValid(
 		process.env.GAUZY_ANALYSIS_ENABLED === 'true' &&
-			['cookie', 'origin', 'authorization', 'tenant-id', 'x-app-id', 'x-api-key', 'x-service-token'].every(
-				(name) => headers[name] === undefined,
-			),
+			[
+				'cookie',
+				'origin',
+				'authorization',
+				'tenant-id',
+				'x-app-id',
+				'x-api-key',
+				'x-service-token',
+			].every((name) => headers[name] === undefined),
 	);
 }
 
@@ -23,7 +38,10 @@ export class AnalysisController {
 	@Post('jobs')
 	@HttpCode(200)
 	@Header('Cache-Control', 'no-store')
-	async enqueue(@Headers() headers: Record<string, unknown>, @Body() body: unknown) {
+	async enqueue(
+		@Headers() headers: Record<string, unknown>,
+		@Body() body: unknown,
+	) {
 		try {
 			serviceOnly(headers);
 			requireValid(!headers['x-analysis-worker']);
@@ -37,7 +55,10 @@ export class AnalysisController {
 	@HttpCode(200)
 	@Header('Cache-Control', 'no-store')
 	@UseGuards(ExternalSchedulerGuard)
-	async run(@Headers() headers: Record<string, unknown>, @Body() body: unknown) {
+	async run(
+		@Headers() headers: Record<string, unknown>,
+		@Body() body: unknown,
+	) {
 		try {
 			serviceOnly(headers);
 			const key = process.env.GAUZY_ANALYSIS_WORKER_KEY;

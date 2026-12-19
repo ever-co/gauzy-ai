@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { PluginRegistry } from '@packages/plugin/plugin-registry.service';
 import { CAPABILITY_PLUGINS } from '@packages/plugin/plugin.interface';
 import { REVIEW_INSTRUCTION, REVIEW_PROMPTS } from '@packages/prompts/catalog';
@@ -25,10 +25,13 @@ const CAPABILITY = {
 /** A single operator-selected deployment. Never send delegated fields through normal chat or tracing. */
 @Injectable()
 export class ReviewModel {
-	constructor(private readonly plugins: PluginRegistry) {}
+	// The schema generator loads AiModule without the application plugin registry.
+	constructor(@Optional() private readonly plugins?: PluginRegistry) {}
 
 	authorize(grant: Grant) {
-		requireValid(this.plugins.isEnabled(CAPABILITY[grant.purpose]));
+		requireValid(
+			this.plugins?.isEnabled(CAPABILITY[grant.purpose]) === true,
+		);
 		const entries: {
 			tenant: string;
 			org: string;
@@ -37,7 +40,9 @@ export class ReviewModel {
 			tokenEnv: string;
 			vision?: boolean;
 		}[] = JSON.parse(process.env.GAUZY_ANALYSIS_TARGETS || '[]');
-		const matches = entries.filter((row) => row.tenant === grant.tenant && row.org === grant.org);
+		const matches = entries.filter(
+			(row) => row.tenant === grant.tenant && row.org === grant.org,
+		);
 		const target = matches[0];
 		requireValid(
 			matches.length === 1 &&
@@ -53,23 +58,37 @@ export class ReviewModel {
 				entries.every(
 					(row) =>
 						row === target ||
-						((row.origin !== target.origin || row.deployment !== target.deployment) &&
+						((row.origin !== target.origin ||
+							row.deployment !== target.deployment) &&
 							process.env[row.tokenEnv] !== secret),
 				),
 		);
-		return { origin: destination(target.origin), deployment: target.deployment, secret };
+		return {
+			origin: destination(target.origin),
+			deployment: target.deployment,
+			secret,
+		};
 	}
 
 	async evaluate(grant: Grant, data: unknown) {
 		const target = this.authorize(grant);
 		only(data, grant.fields);
-		requireValid(sha(data) === grant.digest && grant.prompt === 'review-' + grant.purpose + '-1');
-		const prompt = REVIEW_PROMPTS[grant.prompt as keyof typeof REVIEW_PROMPTS];
+		requireValid(
+			sha(data) === grant.digest &&
+				grant.prompt === 'review-' + grant.purpose + '-1',
+		);
+		const prompt =
+			REVIEW_PROMPTS[grant.prompt as keyof typeof REVIEW_PROMPTS];
 		requireValid(prompt);
 		let content: unknown;
 		if (grant.purpose === 'image') {
 			assertImage(data.image);
-			content = [{ type: 'image_url', image_url: { url: 'data:image/png;base64,' + data.image } }];
+			content = [
+				{
+					type: 'image_url',
+					image_url: { url: 'data:image/png;base64,' + data.image },
+				},
+			];
 		} else {
 			assertText(data.brief, 2400);
 			assertText(data.profile, 200);
@@ -100,7 +119,12 @@ export class ReviewModel {
 			model: string;
 			choices: {
 				finish_reason?: string;
-				message: { content: string; role: string; tool_calls?: unknown; function_call?: unknown };
+				message: {
+					content: string;
+					role: string;
+					tool_calls?: unknown;
+					function_call?: unknown;
+				};
 			}[];
 		};
 		const answer = response?.choices?.[0]?.message?.content;

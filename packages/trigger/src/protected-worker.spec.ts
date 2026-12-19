@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { runProtectedAnalysis } from '../../../src/trigger/protected-analysis';
 
-jest.mock('@trigger.dev/sdk/v3', () => ({ task: (settings: unknown) => settings }));
+jest.mock('@trigger.dev/sdk/v3', () => ({
+	task: (settings: unknown) => settings,
+}));
 
 describe('protected analysis worker', () => {
 	const env = process.env;
@@ -10,8 +12,14 @@ describe('protected analysis worker', () => {
 	const key = 'sample-worker-credential'.repeat(2);
 
 	beforeEach(() => {
-		process.env = { ...env, GAUZY_AI_API_URL: 'https://ai.example', GAUZY_ANALYSIS_WORKER_KEY: key };
-		global.fetch = jest.fn(async () => Response.json({ job, state: 'returned' }));
+		process.env = {
+			...env,
+			GAUZY_AI_API_URL: 'https://ai.example',
+			GAUZY_ANALYSIS_WORKER_KEY: key,
+		};
+		global.fetch = jest.fn(async () =>
+			Response.json({ job, state: 'returned' }),
+		);
 	});
 	afterEach(() => {
 		process.env = env;
