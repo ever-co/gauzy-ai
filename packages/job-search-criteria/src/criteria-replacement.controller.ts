@@ -13,7 +13,7 @@ import {
 	Req,
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { DataSource } from 'typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
 import { AuthMethod } from '@packages/core/enums/auth-method.enum';
 import type { CustomRequest } from '@packages/core/interfaces/custom-request.interface';
 import { rowLockOption } from '@packages/core/persistence/row-lock';
@@ -29,7 +29,11 @@ const fields = [
 	'occupationId',
 ] as const;
 type Criterion = Partial<Record<(typeof fields)[number], string>>;
-type Scope = { tenantId: string; organizationId: string; employeeId: string };
+interface Scope {
+	tenantId: string;
+	organizationId: string;
+	employeeId: string;
+}
 
 function identifier(value: unknown): value is string {
 	return typeof value === 'string' && /^[a-zA-Z0-9_-]{1,120}$/.test(value);
@@ -67,22 +71,11 @@ function criterion(value: unknown): Criterion {
 
 // AuthMiddleware verifies the app's active key and tenant. An opt-in grant pins appId and
 // the external tenantId, organizationId and employeeId, with expires in Unix seconds.
-function authorize(request: CustomRequest, scope: Scope): string {
-	const { tenant, authMethod, tenantApiKey } = request;
-	const deny = () =>
-		new ForbiddenException('Criteria synchronization not authorized.');
-	if (
-		process.env.IS_DISABLE_AUTH === 'true' ||
-		authMethod !== AuthMethod.ApiKey ||
-		!identifier(tenant?.id) ||
-		tenant.externalTenantId !== scope.tenantId ||
-		tenant.isActive !== true ||
-		tenant.isArchived !== false ||
-		!tenantApiKey?.apiKey ||
-		!Object.values(scope).every(identifier)
-	) {
-		throw deny();
-	}
+function deny(): ForbiddenException {
+	return new ForbiddenException('Criteria synchronization not authorized.');
+}
+
+function verifyGrant(scope: Scope, appId: string): void {
 	let policies: unknown;
 	try {
 		policies = JSON.parse(
@@ -100,13 +93,93 @@ function authorize(request: CustomRequest, scope: Scope): string {
 	);
 	if (
 		matches.length !== 1 ||
-		matches[0].appId !== tenantApiKey.apiKey ||
+		matches[0].appId !== appId ||
 		!Number.isSafeInteger(matches[0].expires) ||
 		matches[0].expires <= Date.now() / 1000
 	) {
 		throw deny();
 	}
+}
+
+function requireTenant(request: CustomRequest, scope: Scope): string {
+	const { tenant } = request;
+	if (
+		!identifier(tenant?.id) ||
+		tenant.externalTenantId !== scope.tenantId ||
+		tenant.isActive !== true ||
+		tenant.isArchived !== false
+	) {
+		throw deny();
+	}
 	return tenant.id;
+}
+
+function authorize(request: CustomRequest, scope: Scope): string {
+	if (
+		process.env.IS_DISABLE_AUTH === 'true' ||
+		request.authMethod !== AuthMethod.ApiKey ||
+		!request.tenantApiKey?.apiKey ||
+		!Object.values(scope).every(identifier)
+	) {
+		throw deny();
+	}
+	const owner = requireTenant(request, scope);
+	verifyGrant(scope, request.tenantApiKey.apiKey);
+	return owner;
+}
+
+async function lockedSnapshot(
+	manager: EntityManager,
+	owner: string,
+	scope: Scope,
+) {
+	const { tenantId, organizationId, employeeId } = scope;
+	const employees = manager.getRepository(Employee);
+	const criteria = manager.getRepository(JobSearchCriterion);
+	const match = {
+		tenantId: owner,
+		externalTenantId: tenantId,
+		externalOrgId: organizationId,
+		externalEmployeeId: employeeId,
+		isActive: true,
+		isArchived: false,
+	};
+	const employee = await employees.findOne({
+		where: match,
+		...rowLockOption(manager),
+	});
+	if (
+		!employee?.id ||
+		!employee.updatedAt ||
+		(await employees.countBy(match)) !== 1
+	) {
+		throw new ConflictException('A unique employee mapping is required.');
+	}
+	const active = {
+		tenantId: owner,
+		employeeId: employee.id,
+		isActive: true,
+		isArchived: false,
+	};
+	const rows = await criteria.find({
+		where: active,
+		order: { id: 'ASC' },
+		...rowLockOption(manager),
+	});
+	// A legacy row can have no orgId. Never overwrite another organization or local-only filters.
+	if (
+		rows.some(
+			(row) =>
+				(row.orgId != null && row.orgId !== employee.orgId) ||
+				row.location != null ||
+				row.country != null ||
+				row.isRemote != null ||
+				row.hoursOld != null,
+		)
+	) {
+		throw new ConflictException('Incompatible search criteria.');
+	}
+	return { employees, criteria, match, employee, active, rows };
 }
 
 // Include both the server timestamp and all active row identities. A subsequent replacement or
@@ -126,6 +199,18 @@ function revision(employee: Employee, rows: JobSearchCriterion[]): string {
 			]),
 		)
 		.digest('hex');
+}
+
+function replacementRows(input: Record<string, unknown>): Criterion[] {
+	if (
+		typeof input.revision !== 'string' ||
+		!/^[0-9a-f]{64}$/.test(input.revision) ||
+		!Array.isArray(input.criteria) ||
+		input.criteria.length > 200
+	) {
+		throw new BadRequestException('Invalid replacement.');
+	}
+	return input.criteria.map(criterion);
 }
 
 @Controller('api/employee/job/search-criteria')
@@ -170,71 +255,12 @@ export class CriteriaReplacementController {
 		}
 		const scope = { tenantId, organizationId, employeeId };
 		const owner = authorize(request, scope);
-		let incoming: Criterion[] = [];
-		if (replace) {
-			if (
-				typeof input.revision !== 'string' ||
-				!/^[0-9a-f]{64}$/.test(input.revision) ||
-				!Array.isArray(input.criteria) ||
-				input.criteria.length > 200
-			) {
-				throw new BadRequestException('Invalid replacement.');
-			}
-			incoming = input.criteria.map(criterion);
-		}
+		const incoming = replace ? replacementRows(input) : [];
 
 		try {
 			return await this.db.transaction(async (manager) => {
-				const employees = manager.getRepository(Employee);
-				const criteria = manager.getRepository(JobSearchCriterion);
-				const match = {
-					tenantId: owner,
-					externalTenantId: tenantId,
-					externalOrgId: organizationId,
-					externalEmployeeId: employeeId,
-					isActive: true,
-					isArchived: false,
-				};
-				const employee = await employees.findOne({
-					where: match,
-					...rowLockOption(manager),
-				});
-				if (
-					!employee?.id ||
-					!employee.updatedAt ||
-					(await employees.countBy(match)) !== 1
-				) {
-					throw new ConflictException(
-						'A unique employee mapping is required.',
-					);
-				}
-				const active = {
-					tenantId: owner,
-					employeeId: employee.id,
-					isActive: true,
-					isArchived: false,
-				};
-				const rows = await criteria.find({
-					where: active,
-					order: { id: 'ASC' },
-					...rowLockOption(manager),
-				});
-				// A legacy row can have no orgId. Never overwrite another organization or local-only filters.
-				if (
-					rows.some(
-						(row) =>
-							(row.orgId != null &&
-								row.orgId !== employee.orgId) ||
-							row.location != null ||
-							row.country != null ||
-							row.isRemote != null ||
-							row.hoursOld != null,
-					)
-				) {
-					throw new ConflictException(
-						'Incompatible search criteria.',
-					);
-				}
+				const { employees, criteria, match, employee, active, rows } =
+					await lockedSnapshot(manager, owner, scope);
 				const current = revision(employee, rows);
 				if (authorize(request, scope) !== owner)
 					throw new ForbiddenException();
