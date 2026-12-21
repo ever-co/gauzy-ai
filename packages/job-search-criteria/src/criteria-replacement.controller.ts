@@ -183,8 +183,8 @@ export class CriteriaReplacementController {
 			incoming = input.criteria.map(criterion);
 		}
 
-		return this.db
-			.transaction(async (manager) => {
+		try {
+			return await this.db.transaction(async (manager) => {
 				const employees = manager.getRepository(Employee);
 				const criteria = manager.getRepository(JobSearchCriterion);
 				const match = {
@@ -279,17 +279,17 @@ export class CriteriaReplacementController {
 					revision: current,
 					appliedCount: incoming.length,
 				};
-			})
-			.catch((error: unknown) => {
-				// A database exception can contain SQL parameters. Do not send it to the request logger.
-				if (
-					error instanceof ConflictException ||
-					error instanceof ForbiddenException
-				)
-					throw error;
-				throw new InternalServerErrorException(
-					'Criteria synchronization was not confirmed.',
-				);
 			});
+		} catch (error) {
+			// A database exception can contain SQL parameters. Do not send it to the request logger.
+			if (
+				error instanceof ConflictException ||
+				error instanceof ForbiddenException
+			)
+				throw error;
+			throw new InternalServerErrorException(
+				'Criteria synchronization was not confirmed.',
+			);
+		}
 	}
 }
