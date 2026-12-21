@@ -13,7 +13,7 @@ describe('OpsService (periodic cross-tenant jobs)', () => {
 	const tasks = { find: jest.fn(), update: jest.fn() };
 	const employees = { find: jest.fn() };
 	const aiScoringService = { scoreMatch: jest.fn() };
-	const configurationService = { staleTaskTimeoutHours: () => 24, aiScoringModel: () => 'openai/gpt-5.2', scorePendingLimit: () => 50, openRouterApiKey: jest.fn(() => 'or-key') };
+	const configurationService = { staleTaskTimeoutHours: () => 24, aiScoringModel: () => 'Qwen/Qwen4-35B-A3B', scorePendingLimit: () => 50, openRouterApiKey: jest.fn(() => 'or-key') };
 	const novuService = { isEnabled: jest.fn(), sendDailyDigest: jest.fn() };
 	const eventBus = { publish: jest.fn() };
 	const service = new OpsService(
@@ -165,6 +165,20 @@ describe('OpsService (periodic cross-tenant jobs)', () => {
 	});
 
 	describe('scorePendingMatches', () => {
+		it('refuses protected mode before reading matches or consuming scoring attempts', async () => {
+			const env = process.env;
+			try {
+				process.env = { ...env, GAUZY_ANALYSIS_ENABLED: 'true' };
+				await expect(service.scorePendingMatches(1)).rejects.toMatchObject({ status: 403 });
+				expect(configurationService.openRouterApiKey).not.toHaveBeenCalled();
+				expect(matches.find).not.toHaveBeenCalled();
+				expect(matches.update).not.toHaveBeenCalled();
+				expect(aiScoringService.scoreMatch).not.toHaveBeenCalled();
+			} finally {
+				process.env = env;
+			}
+		});
+
 		const loaded: Record<string, unknown> = {
 			'm-1': { id: 'm-1', jobPost: { title: 'a' }, employee: { id: 'e-1', jobSearchCriteria: [{ keyword: 'react' }] } },
 			'm-2': { id: 'm-2', jobPost: { title: 'b' }, employee: { id: 'e-1' } },
@@ -181,7 +195,7 @@ describe('OpsService (periodic cross-tenant jobs)', () => {
 			matches.findOne.mockImplementation(async ({ where }) => loaded[where.id]);
 			aiScoringService.scoreMatch
 				.mockResolvedValueOnce({ matchScore: 88, skillsEvidence: [], riskFlags: [], budgetFit: 'good', recommendedAction: 'apply', explanation: 'fits' })
-				.mockRejectedValueOnce(new Error('model timeout'));
+				.mockRejectedValueOnce(new Error('private input echoed by the model provider'));
 
 			const result = await service.scorePendingMatches(3);
 
@@ -218,12 +232,12 @@ describe('OpsService (periodic cross-tenant jobs)', () => {
 			const scored = matches.update.mock.calls.find(([c, patch]) => c.id === 'm-1' && patch.matchScore !== undefined);
 			expect(scored[0]).toMatchObject({ id: 'm-1', scoringStartedAt: claimedAt });
 			expect(scored[0].scoredAt._type).toBe('isNull'); // a rescore by the user meanwhile wins
-			expect(scored[1]).toMatchObject({ matchScore: 88, explanation: 'fits', modelUsed: 'openai/gpt-5.2', scoredAt: expect.any(Date), scoringStartedAt: null, scoringError: null });
+			expect(scored[1]).toMatchObject({ matchScore: 88, explanation: 'fits', modelUsed: 'Qwen/Qwen4-35B-A3B', scoredAt: expect.any(Date), scoringStartedAt: null, scoringError: null });
 			expect(scored[1]).not.toHaveProperty('isArchived');
 			// the failure keeps the error and releases our claim only; the attempt counter already advanced (2 → 3)
 			const failed = matches.update.mock.calls.find(([c, patch]) => c.id === 'm-2' && patch.scoringError);
 			expect(failed[0]).toMatchObject({ id: 'm-2', scoringStartedAt: expect.any(Date) });
-			expect(failed[1]).toEqual({ scoringError: 'model timeout', scoringStartedAt: null });
+			expect(failed[1]).toEqual({ scoringError: 'Match scoring failed.', scoringStartedAt: null });
 			const claim2 = matches.update.mock.calls.find(([c]) => c.id === 'm-2' && c.scoredAt);
 			expect(claim2[0].scoringAttempts).toBe(2);
 			expect(claim2[1].scoringAttempts).toBe(3);

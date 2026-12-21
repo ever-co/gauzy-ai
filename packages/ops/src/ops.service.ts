@@ -5,6 +5,7 @@ import { PluginRegistry } from '@packages/plugin/plugin-registry.service';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, LessThan, MoreThanOrEqual, Not, Or, Repository } from 'typeorm';
 import { AiScoringService } from '@packages/ai/ai-scoring.service';
+import { requireStandaloneAnalysis } from '@packages/ai/legacy-analysis';
 import { ConfigurationService } from '@packages/config';
 import { AutomationTask, Employee, EmployeeJobApplication, EmployeeJobPost } from '@packages/entities';
 import { NovuService } from '@packages/novu/novu.service';
@@ -212,6 +213,8 @@ export class OpsService {
 	}
 
 	private async runScoring(limit: number): Promise<ScoreResult> {
+		// A batch has no employee grant. Refuse before cleanup, reads, or scoring attempts.
+		requireStandaloneAnalysis();
 		if (!pluginEnabled(this.plugins, CAPABILITY_PLUGINS.matchScoring)) {
 			// nothing claimed, no attempts consumed: the matches stay scorable for when the plugin is on
 			throw new Error('The match-scoring plugin is disabled (GAUZY_AI_PLUGINS_DISABLED): pending matches cannot be scored');
@@ -251,6 +254,7 @@ export class OpsService {
 		const modelUsed = this.configurationService.aiScoringModel() || 'openai/gpt-4o-mini';
 
 		for (const candidate of candidates) {
+			requireStandaloneAnalysis();
 			const attempt = (candidate.scoringAttempts ?? 0) + 1;
 			const claimedAt = new Date();
 			// Claim: re-checks every eligibility predicate against the live row (not the candidate
@@ -303,16 +307,17 @@ export class OpsService {
 					result.scored++;
 				} else {
 					result.skipped++;
-					this.logger.warn(`Match ${candidate.id}: claim expired during scoring, result discarded (another run owns it)`);
+					this.logger.warn('Match claim expired during scoring, result discarded');
 				}
-			} catch (error) {
+			} catch {
 				result.failed++;
 				await this.matches.update(owned, {
-					scoringError: String(error?.message ?? error).slice(0, 500),
+					// Provider errors can contain the job prompt or employee profile.
+					scoringError: 'Match scoring failed.',
 					scoringStartedAt: null,
 				});
 				this.logger.warn(
-					`Scoring match ${candidate.id} failed (attempt ${attempt}/${MAX_SCORING_ATTEMPTS}${attempt >= MAX_SCORING_ATTEMPTS ? ', giving up' : ''}): ${error.message}`
+					`Match scoring failed (attempt ${attempt}/${MAX_SCORING_ATTEMPTS}${attempt >= MAX_SCORING_ATTEMPTS ? ', giving up' : ''})`
 				);
 			}
 		}

@@ -19,7 +19,8 @@ import { LangfuseExporter } from 'langfuse-vercel';
  *     the ingestion key).
  *   - Langfuse configured (`LANGFUSE_PUBLIC_KEY` + `LANGFUSE_SECRET_KEY`, unless
  *     `LANGFUSE_TRACING_ENABLED=false`): the AI SDK's generation spans (`experimental_telemetry`)
- *     are exported to Langfuse, where `promptTelemetry()` links them to the prompt version used.
+ *     can be exported to Langfuse. Employee proposals, screening and scoring turn SDK tracing
+ *     off per call. Protected reviews also run outside the traced AI SDK.
  *
  * The SDK is started when at least one destination is on; the AI SDK records telemetry only then.
  */

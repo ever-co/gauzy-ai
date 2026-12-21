@@ -8,6 +8,7 @@ import { PROMPT_NAMES, PromptService, promptTelemetry } from '@packages/prompts'
 import { AiScoringResult, AiScoringResultSchema } from './ai-scoring-result.interface';
 import { Employee } from '@packages/entities/employee.entity';
 import { JobPost } from '@packages/entities/jobPost.entity';
+import { requireStandaloneAnalysis } from './legacy-analysis';
 
 /**
  * AI Scoring Service
@@ -36,6 +37,7 @@ export class AiScoringService {
 		jobPost: JobPost,
 		employee: Employee
 	): Promise<AiScoringResult> {
+		requireStandaloneAnalysis();
 		if (!pluginEnabled(this.plugins, CAPABILITY_PLUGINS.matchScoring)) {
 			throw new ServiceUnavailableException('The match-scoring plugin is disabled (GAUZY_AI_PLUGINS_DISABLED)');
 		}
@@ -52,11 +54,8 @@ export class AiScoringService {
 
 		// Build the scoring prompt
 		const systemPrompt = await this.prompts.get(PROMPT_NAMES.jobMatchScoring);
+		requireStandaloneAnalysis();
 		const userPrompt = this.buildUserPrompt(jobPost, employee);
-
-		this.logger.debug(
-			`Scoring match: Employee "${employee.firstName} ${employee.lastName}" vs Job "${jobPost.title}"`
-		);
 
 		try {
 			const { object } = await generateObject({
@@ -64,19 +63,13 @@ export class AiScoringService {
 				schema: AiScoringResultSchema,
 				system: systemPrompt.text,
 				prompt: userPrompt,
-				// AI SDK v7 telemetry has no free-form metadata; the ids are in the surrounding log lines.
 				experimental_telemetry: promptTelemetry('job-match-scoring', systemPrompt),
 			});
 
-			this.logger.debug(
-				`AI scoring complete: score=${object.matchScore}, action=${object.recommendedAction}`
-			);
-
+			requireStandaloneAnalysis();
 			return object;
 		} catch (error) {
-			this.logger.error(
-				`AI scoring failed for Employee ${employee.id} / Job ${jobPost.id}: ${error.message}`
-			);
+			this.logger.error('Job match scoring failed.');
 			throw error;
 		}
 	}
