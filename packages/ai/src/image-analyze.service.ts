@@ -5,8 +5,9 @@ import type { PluginSwitch } from '@packages/plugin/plugin.interface';
 import type { OpenAIService } from './openai/openai.service';
 
 function denyImageAnalysis(): Promise<never> {
-	const refusal = new ForbiddenException('Use an approved image review.');
-	return Promise.reject(refusal);
+	return Promise.resolve().then(() => {
+		throw new ForbiddenException('Use an approved image review.');
+	});
 }
 
 /**
