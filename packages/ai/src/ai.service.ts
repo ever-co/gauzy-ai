@@ -85,7 +85,7 @@ export class AiService {
 			const { text } = await generateText({
 				model: openrouter(modelName),
 				prompt: proposalPrompt.text,
-				experimental_telemetry: promptTelemetry('proposal-generation', proposalPrompt),
+				experimental_telemetry: promptTelemetry(),
 			});
 			requireStandaloneAnalysis();
 
@@ -157,7 +157,7 @@ Please answer each screening question based on the employee's profile and the jo
 			schema: AiQAResultSchema,
 			system: systemPrompt.text,
 			prompt: userPrompt,
-			experimental_telemetry: promptTelemetry('qa-answer-generation', systemPrompt),
+			experimental_telemetry: promptTelemetry(),
 		});
 
 		return object;

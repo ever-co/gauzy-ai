@@ -5,9 +5,8 @@ import type { PluginSwitch } from '@packages/plugin/plugin.interface';
 import type { OpenAIService } from './openai/openai.service';
 
 function denyImageAnalysis(): Promise<never> {
-	return Promise.reject(
-		new ForbiddenException('Use an approved image review.'),
-	);
+	const refusal = new ForbiddenException('Use an approved image review.');
+	return Promise.reject(refusal);
 }
 
 /**
@@ -16,19 +15,21 @@ function denyImageAnalysis(): Promise<never> {
  */
 @Injectable()
 export class ImageAnalyzeService {
-	public readonly analyzeImages: (
-		files: Express.Multer.File[],
-	) => Promise<never>;
-	public readonly analyzeImageUrls: (urls: string[]) => Promise<never>;
-
-	// Preserve the constructor signature for direct callers without retaining any credentials.
+	// Legacy callers still supply credentials. Explicitly discard these arguments without
+	// inspecting them, attaching them to the exception or retaining them on the instance.
 	constructor(
-		configuration: ConfigurationService,
-		client: OpenAIService,
-		plugins?: PluginSwitch,
-	);
-	constructor() {
-		this.analyzeImages = denyImageAnalysis;
-		this.analyzeImageUrls = denyImageAnalysis;
+		...dependencies: [ConfigurationService, OpenAIService, PluginSwitch?]
+	) {
+		void dependencies;
+	}
+
+	public analyzeImages(files: Express.Multer.File[]): Promise<never> {
+		void files;
+		return denyImageAnalysis();
+	}
+
+	public analyzeImageUrls(urls: string[]): Promise<never> {
+		void urls;
+		return denyImageAnalysis();
 	}
 }

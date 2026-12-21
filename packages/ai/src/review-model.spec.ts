@@ -140,20 +140,7 @@ it.each(cases)(
 	},
 );
 
-it('keeps employee content and serialized prompt references out of AI SDK traces', () => {
-	for (const operation of [
-		'proposal-generation',
-		'qa-answer-generation',
-		'job-match-scoring',
-	]) {
-		const settings = promptTelemetry(operation, {
-			name: 'job',
-			source: 'langfuse',
-			version: 3,
-			text: 'private-input',
-			langfusePrompt: 'private-prompt',
-		});
-		expect(settings.isEnabled).toBe(false);
-		expect(JSON.stringify(settings)).not.toContain('private-');
-	}
+it('keeps telemetry disabled without accepting employee content or prompt references', () => {
+	expect(promptTelemetry).toHaveLength(0);
+	expect(promptTelemetry()).toEqual({ isEnabled: false });
 });

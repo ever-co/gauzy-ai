@@ -63,7 +63,7 @@ export class AiScoringService {
 				schema: AiScoringResultSchema,
 				system: systemPrompt.text,
 				prompt: userPrompt,
-				experimental_telemetry: promptTelemetry('job-match-scoring', systemPrompt),
+				experimental_telemetry: promptTelemetry(),
 			});
 
 			requireStandaloneAnalysis();
