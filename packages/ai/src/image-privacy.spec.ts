@@ -4,17 +4,17 @@ import { AiService } from './ai.service';
 import { ImageAnalyzeService } from './image-analyze.service';
 
 // Inspect the Nest registration without loading deployment settings or a model client.
-jest.mock('@packages/config', () => ({ ConfigurationService: class {} }));
+jest.mock('@packages/config', () => ({ ConfigurationService: jest.fn() }));
 jest.mock('@packages/config/openai', () => ({}));
 jest.mock('@packages/prompts/prompts.module', () => ({
-	PromptsModule: class {},
+	PromptsModule: jest.fn(),
 }));
 jest.mock('@nestjs/config', () => ({
-	ConfigModule: { forRoot: () => class {} },
+	ConfigModule: { forRoot: () => jest.fn() },
 }));
-jest.mock('./ai.service', () => ({ AiService: class {} }));
-jest.mock('./ai-scoring.service', () => ({ AiScoringService: class {} }));
-jest.mock('./openai/openai.service', () => ({ OpenAIService: class {} }));
+jest.mock('./ai.service', () => ({ AiService: jest.fn() }));
+jest.mock('./ai-scoring.service', () => ({ AiScoringService: jest.fn() }));
+jest.mock('./openai/openai.service', () => ({ OpenAIService: jest.fn() }));
 
 it('does not expose a raw screenshot controller or provider in the application', () => {
 	const controllers = Reflect.getMetadata('controllers', AiModule) ?? [];

@@ -2,11 +2,11 @@ import { AiService } from './ai.service';
 import { AiScoringService } from './ai-scoring.service';
 import { generateObject, generateText } from 'ai';
 
-jest.mock('@packages/config', () => ({ ConfigurationService: class {} }));
+jest.mock('@packages/config', () => ({ ConfigurationService: jest.fn() }));
 jest.mock('@packages/prompts', () => ({
 	...jest.requireActual('@packages/prompts/catalog'),
 	...jest.requireActual('@packages/prompts/telemetry'),
-	PromptService: class {},
+	PromptService: jest.fn(),
 }));
 jest.mock('ai', () => ({ generateObject: jest.fn(), generateText: jest.fn() }));
 jest.mock('@openrouter/ai-sdk-provider', () => ({
@@ -27,7 +27,7 @@ const input = {
 	qa: 'question',
 } as never;
 const plugins = { isEnabled: () => true };
-const prompts = { get: jest.fn(async () => ({ text: 'fixture' })) };
+const prompts = { get: jest.fn(() => Promise.resolve({ text: 'fixture' })) };
 const proposals = new AiService(config as never, prompts as never, plugins);
 const scores = new AiScoringService(config as never, prompts as never, plugins);
 
@@ -58,9 +58,9 @@ it.each(['true', 'invalid'])(
 );
 
 it('does not send screening questions or release a draft when protected review starts mid-request', async () => {
-	(generateText as unknown as jest.Mock).mockImplementationOnce(async () => {
+	(generateText as unknown as jest.Mock).mockImplementationOnce(() => {
 		process.env.GAUZY_ANALYSIS_ENABLED = 'true';
-		return { text: 'draft' };
+		return Promise.resolve({ text: 'draft' });
 	});
 	await expect(proposals.generateProposal(input)).rejects.toMatchObject({
 		status: 403,
@@ -91,9 +91,9 @@ it('keeps the existing standalone proposal path without SDK content tracing', as
 });
 
 it('blocks scoring before sending anything if the mode changes during prompt resolution', async () => {
-	prompts.get.mockImplementationOnce(async () => {
+	prompts.get.mockImplementationOnce(() => {
 		process.env.GAUZY_ANALYSIS_ENABLED = 'true';
-		return { text: 'fixture' };
+		return Promise.resolve({ text: 'fixture' });
 	});
 	await expect(
 		scores.scoreMatch({} as never, {} as never),
@@ -102,12 +102,10 @@ it('blocks scoring before sending anything if the mode changes during prompt res
 });
 
 it('withholds the score when protected review starts after dispatch', async () => {
-	(generateObject as unknown as jest.Mock).mockImplementationOnce(
-		async () => {
-			process.env.GAUZY_ANALYSIS_ENABLED = 'true';
-			return { object: { matchScore: 60 } };
-		},
-	);
+	(generateObject as unknown as jest.Mock).mockImplementationOnce(() => {
+		process.env.GAUZY_ANALYSIS_ENABLED = 'true';
+		return Promise.resolve({ object: { matchScore: 60 } });
+	});
 	await expect(
 		scores.scoreMatch({} as never, {} as never),
 	).rejects.toMatchObject({ status: 403 });

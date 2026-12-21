@@ -1,7 +1,7 @@
 import { OpenAIService } from './openai.service';
 
 jest.mock('@packages/config/config', () => ({
-	ConfigurationService: class {},
+	ConfigurationService: jest.fn(),
 }));
 jest.mock('openai', () => ({
 	__esModule: true,

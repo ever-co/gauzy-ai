@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, FindManyOptions, MoreThanOrEqual, LessThanOrEqual, In } from 'typeorm';
+import { Repository, MoreThanOrEqual, LessThanOrEqual, In } from 'typeorm';
 import { InjectPubSub } from '@ptc-org/nestjs-query-graphql';
 import { PubSub } from 'graphql-subscriptions';
 import { TenantAwareCrudService } from '@packages/core/crud';

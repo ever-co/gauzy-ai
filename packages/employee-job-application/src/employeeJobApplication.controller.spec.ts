@@ -8,6 +8,7 @@ import { EmployeeJobApplicationController } from './employeeJobApplication.contr
  * only the authenticated tenant.
  */
 describe('EmployeeJobApplicationController (tenant isolation)', () => {
+	const draftRequest = {} as Parameters<EmployeeJobApplicationController['PreProcess']>[0];
 	const jobPostRepository = { findOne: jest.fn(), save: jest.fn() };
 	const employeeJobPostRepository = { findOne: jest.fn(), save: jest.fn() };
 	const employeeJobApplicationRepository = { findOne: jest.fn(), save: jest.fn() };
@@ -51,7 +52,7 @@ describe('EmployeeJobApplicationController (tenant isolation)', () => {
 			process.env = { ...env, GAUZY_ANALYSIS_ENABLED: 'true' };
 			await expect(controller.GenerateProposal('app-1')).rejects.toBeInstanceOf(ForbiddenException);
 			const dto = { ...baseDto(), proposal: '' };
-			await expect(asTenant('t-1', () => controller.PreProcess({} as any, dto))).rejects.toBeInstanceOf(ForbiddenException);
+			await expect(asTenant('t-1', () => controller.PreProcess(draftRequest, dto))).rejects.toBeInstanceOf(ForbiddenException);
 			expect(jobPostRepository.findOne).not.toHaveBeenCalled();
 			expect(jobPostRepository.save).not.toHaveBeenCalled();
 			expect(employeeJobPostRepository.save).not.toHaveBeenCalled();
@@ -69,7 +70,7 @@ describe('EmployeeJobApplicationController (tenant isolation)', () => {
 			employeeRepository.exists.mockResolvedValue(true);
 			employeeJobPostRepository.findOne.mockResolvedValue({ id: 'ejp-1' });
 			employeeJobApplicationRepository.save.mockResolvedValue({ id: 'app-1' });
-			const result = await asTenant('t-1', () => controller.PreProcess({} as any, baseDto()));
+			const result = await asTenant('t-1', () => controller.PreProcess(draftRequest, baseDto()));
 			expect(result).toMatchObject({ tenantId: 't-1', proposal: 'already written', isProposalGeneratedByAI: false });
 			expect(aiService.generateProposal).not.toHaveBeenCalled();
 			expect(console.log).not.toHaveBeenCalled();
