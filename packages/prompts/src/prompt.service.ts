@@ -15,8 +15,8 @@ export interface ResolvedPrompt {
 	/** Langfuse version, when it came from the registry. */
 	version?: number;
 	/**
-	 * Langfuse prompt reference for AI SDK telemetry (`experimental_telemetry.metadata.langfusePrompt`),
-	 * which links generations to the prompt version in Langfuse. Absent for catalog prompts.
+	 * Registry reference retained for API compatibility. It can contain prompt content, so
+	 * never include it in traces. Absent for catalog prompts.
 	 */
 	langfusePrompt?: string;
 }
@@ -42,7 +42,7 @@ export class PromptService {
 		const baseUrl = configurationService.langfuseHost();
 		if (publicKey && secretKey) {
 			this.langfuse = new Langfuse({ publicKey, secretKey, baseUrl });
-			this.logger.log(`Langfuse prompt registry: ${baseUrl ?? 'https://cloud.langfuse.com'}`);
+			this.logger.log('Langfuse prompt registry configured.');
 		} else {
 			this.langfuse = null;
 			this.logger.warn('Langfuse credentials not configured: the built-in prompt catalog is used');
@@ -66,10 +66,10 @@ export class PromptService {
 					text: typeof compiled === 'string' ? compiled : JSON.stringify(compiled),
 					source: 'langfuse',
 					version: prompt.version,
-					langfusePrompt: prompt.toJSON(), // already the serialized reference the exporter expects
+					langfusePrompt: prompt.toJSON(),
 				};
-			} catch (error) {
-				this.logger.warn(`Langfuse prompt "${name}" unavailable (${error.message}); using the built-in catalog`);
+			} catch {
+				this.logger.warn('Prompt registry unavailable. Using the built-in catalog.');
 			}
 		}
 		const fallback = catalogPrompt(name);

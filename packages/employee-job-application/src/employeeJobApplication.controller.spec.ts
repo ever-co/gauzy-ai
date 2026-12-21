@@ -8,9 +8,10 @@ import { EmployeeJobApplicationController } from './employeeJobApplication.contr
  * only the authenticated tenant.
  */
 describe('EmployeeJobApplicationController (tenant isolation)', () => {
+	const draftRequest = {} as Parameters<EmployeeJobApplicationController['PreProcess']>[0];
 	const jobPostRepository = { findOne: jest.fn(), save: jest.fn() };
 	const employeeJobPostRepository = { findOne: jest.fn(), save: jest.fn() };
-	const employeeJobApplicationRepository = { findOne: jest.fn() };
+	const employeeJobApplicationRepository = { findOne: jest.fn(), save: jest.fn() };
 	const employeeRepository = { exists: jest.fn() };
 	const commandBus = { execute: jest.fn() };
 	const aiService = { generateProposal: jest.fn() };
@@ -38,7 +39,44 @@ describe('EmployeeJobApplicationController (tenant isolation)', () => {
 		jobPostRepository.findOne.mockResolvedValue({ id: 'jp-1' });
 		employeeJobApplicationRepository.findOne.mockResolvedValue(null);
 		commandBus.execute.mockImplementation(async (command: { input?: { id?: string } }) => ({ id: command?.input?.id ?? 'app-1' }));
-		console.log = jest.fn();
+		jest.spyOn(console, 'log').mockImplementation(() => undefined);
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	it('refuses protected mode before queuing a proposal or persisting pre-process input', async () => {
+		const env = process.env;
+		try {
+			process.env = { ...env, GAUZY_ANALYSIS_ENABLED: 'true' };
+			await expect(controller.GenerateProposal('app-1')).rejects.toBeInstanceOf(ForbiddenException);
+			const dto = { ...baseDto(), proposal: '' };
+			await expect(asTenant('t-1', () => controller.PreProcess(draftRequest, dto))).rejects.toBeInstanceOf(ForbiddenException);
+			expect(jobPostRepository.findOne).not.toHaveBeenCalled();
+			expect(jobPostRepository.save).not.toHaveBeenCalled();
+			expect(employeeJobPostRepository.save).not.toHaveBeenCalled();
+			expect(aiService.generateProposal).not.toHaveBeenCalled();
+			expect(console.log).not.toHaveBeenCalled();
+		} finally {
+			process.env = env;
+		}
+	});
+
+	it('keeps tenant-scoped manual drafts available in protected mode without model calls or content logs', async () => {
+		const env = process.env;
+		try {
+			process.env = { ...env, GAUZY_ANALYSIS_ENABLED: 'true' };
+			employeeRepository.exists.mockResolvedValue(true);
+			employeeJobPostRepository.findOne.mockResolvedValue({ id: 'ejp-1' });
+			employeeJobApplicationRepository.save.mockResolvedValue({ id: 'app-1' });
+			const result = await asTenant('t-1', () => controller.PreProcess(draftRequest, baseDto()));
+			expect(result).toMatchObject({ tenantId: 't-1', proposal: 'already written', isProposalGeneratedByAI: false });
+			expect(aiService.generateProposal).not.toHaveBeenCalled();
+			expect(console.log).not.toHaveBeenCalled();
+		} finally {
+			process.env = env;
+		}
 	});
 
 	it('refuses an employee of another tenant (top-level and nested reference)', async () => {

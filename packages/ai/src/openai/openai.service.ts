@@ -14,7 +14,6 @@ export interface OpenAICredentials {
 @Injectable()
 export class OpenAIService {
 
-	private logging: boolean = true;
 	private openai?: OpenAI;
 	private clientApiKey: string;
 	private clientOrganization: string;
@@ -28,12 +27,6 @@ export class OpenAIService {
 		this.openaiModel = this.configurationService.openAIModel();
 		this.openAIApiKey = this.configurationService.openAIApiKey();
 		this.openAIOrganizationId = this.configurationService.openAIOrganizationId();
-
-		if (this.logging) {
-			// Never print the key itself, only whether one is configured.
-			console.log('Open AI API Key: %s', this.openAIApiKey ? 'set' : 'not set');
-			console.log('Open AI Organization ID: %s', this.openAIOrganizationId);
-		}
 
 		this.setOpenAIKeys(this.openAIApiKey, this.openAIOrganizationId);
 	}
@@ -117,15 +110,10 @@ export class OpenAIService {
 				n: options.n || 1,
 			};
 
-			console.log(`Completion Request: ${JSON.stringify(completionRequest)}`);
-
 			const completion = await this.clientFor(credentials).chat.completions.create(completionRequest);
-
-			console.log(`Completion Response: ${JSON.stringify(completion)}`);
-
 			return completion?.choices[0]?.message?.content;
-		} catch (error) {
-			console.log('Error creating chat completion: %s', error?.message);
+		} catch {
+			console.warn('Chat completion failed.');
 		}
 	}
 }

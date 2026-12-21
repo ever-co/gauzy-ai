@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, FindManyOptions, MoreThanOrEqual, LessThanOrEqual, In } from 'typeorm';
+import { Repository, MoreThanOrEqual, LessThanOrEqual, In } from 'typeorm';
 import { InjectPubSub } from '@ptc-org/nestjs-query-graphql';
 import { PubSub } from 'graphql-subscriptions';
 import { TenantAwareCrudService } from '@packages/core/crud';
@@ -11,6 +11,7 @@ import { Employee, EmployeeJobPost, JobPost } from '@packages/entities';
 import { hourlyRateFits } from './rate-fit';
 import { EmployeeService } from '@packages/employee/employee.service';
 import { AiScoringService } from '@packages/ai/ai-scoring.service';
+import { requireStandaloneAnalysis } from '@packages/ai/legacy-analysis';
 import { ConfigurationService } from '@packages/config';
 import { NovuService } from '@packages/novu';
 import { BrowseJobMatchesArgs, BrowseJobsSortBy } from './dto/browseJobMatches.args';
@@ -356,9 +357,7 @@ export class EmployeeJobPostService extends TenantAwareCrudService<EmployeeJobPo
 		const relevantJobs = this.findRelevantJobs(uniqueById(jobs), criteria, employee.preferredRate);
 
 		if (relevantJobs.length === 0) {
-			this.logger.debug(
-				`No relevant jobs found for Employee ${employee.id} (${criteria?.length ?? 0} criteria)`
-			);
+			this.logger.debug('No relevant jobs found.');
 			return;
 		}
 
@@ -367,7 +366,7 @@ export class EmployeeJobPostService extends TenantAwareCrudService<EmployeeJobPo
 		const candidates = relevantJobs.filter((job) => !alreadyMatched.has(job.id));
 
 		this.logger.log(
-			`Found ${relevantJobs.length} relevant jobs for Employee ${employee.id} (out of ${jobs.length} total), ${candidates.length} not matched yet`
+			`Found ${relevantJobs.length} relevant jobs (out of ${jobs.length} total), ${candidates.length} not matched yet`
 		);
 
 		// Process relevant jobs with AI scoring in batches (max 5 concurrent)
@@ -398,7 +397,9 @@ export class EmployeeJobPostService extends TenantAwareCrudService<EmployeeJobPo
 
 					// AI Scoring — score match and populate fields
 					try {
+						requireStandaloneAnalysis();
 						const scoringResult = await this.aiScoringService.scoreMatch(job, employee);
+						requireStandaloneAnalysis();
 
 						employeeJobPost.matchScore = scoringResult.matchScore;
 						employeeJobPost.skillsEvidence = scoringResult.skillsEvidence;
@@ -411,16 +412,12 @@ export class EmployeeJobPostService extends TenantAwareCrudService<EmployeeJobPo
 
 						// Skip matches below threshold
 						if (scoringResult.matchScore < matchThreshold) {
-							this.logger.debug(
-								`Skipping match: Employee ${employee.id} / Job ${job.id} — score ${scoringResult.matchScore} < threshold ${matchThreshold}`
-							);
+							this.logger.debug('Skipping match below threshold.');
 							return; // Don't add to employeeJobPosts
 						}
-					} catch (error) {
+					} catch {
 						// AI scoring failed — save match with criteria-only (no AI fields)
-						this.logger.warn(
-							`AI scoring failed for Employee ${employee.id} / Job ${job.id}: ${error.message}. Saving without AI score.`
-						);
+						this.logger.warn('Scoring unavailable. Saving without AI score.');
 					}
 
 					employeeJobPosts.push(employeeJobPost);
@@ -430,8 +427,8 @@ export class EmployeeJobPostService extends TenantAwareCrudService<EmployeeJobPo
 			// Log any failures
 			results
 				.filter((r) => r.status === 'rejected')
-				.forEach((r: PromiseRejectedResult) => {
-					this.logger.error(`Match processing error: ${r.reason}`);
+				.forEach(() => {
+					this.logger.error('Match processing failed.');
 				});
 		}
 
@@ -449,8 +446,8 @@ export class EmployeeJobPostService extends TenantAwareCrudService<EmployeeJobPo
 				// GraphQL subscription event
 				try {
 					await this.pubSub.publish(MATCH_CREATED_EVENT, { [MATCH_CREATED_EVENT]: ejp });
-				} catch (err) {
-					this.logger.warn(`PubSub publish failed: ${err.message}`);
+				} catch {
+					this.logger.warn('Match publication failed.');
 				}
 
 				// Novu notification for high-scoring matches
@@ -462,8 +459,8 @@ export class EmployeeJobPostService extends TenantAwareCrudService<EmployeeJobPo
 							ejp.matchScore,
 							ejp.explanation || 'High-scoring match found'
 						);
-					} catch (err) {
-						this.logger.warn(`Novu notification failed: ${err.message}`);
+					} catch {
+						this.logger.warn('Match notification failed.');
 					}
 				}
 			}
@@ -595,6 +592,7 @@ export class EmployeeJobPostService extends TenantAwareCrudService<EmployeeJobPo
 	 * Re-score an existing employee-job match using AI.
 	 */
 	public async rescoreMatch(employeeJobPostId: string): Promise<EmployeeJobPost> {
+		requireStandaloneAnalysis();
 		const ejp = await this.repo.findOneOrFail({
 			where: { id: employeeJobPostId, ...currentTenantWhere() } as any,
 			relations: { jobPost: true, employee: true },
@@ -604,6 +602,7 @@ export class EmployeeJobPostService extends TenantAwareCrudService<EmployeeJobPo
 			ejp.jobPost,
 			ejp.employee
 		);
+		requireStandaloneAnalysis();
 
 		ejp.matchScore = scoringResult.matchScore;
 		ejp.skillsEvidence = scoringResult.skillsEvidence;
@@ -619,8 +618,8 @@ export class EmployeeJobPostService extends TenantAwareCrudService<EmployeeJobPo
 		// Publish rescore event
 		try {
 			await this.pubSub.publish(MATCH_UPDATED_EVENT, { [MATCH_UPDATED_EVENT]: saved });
-		} catch (err) {
-			this.logger.warn(`PubSub publish failed: ${err.message}`);
+		} catch {
+			this.logger.warn('Match publication failed.');
 		}
 
 		return saved;
@@ -638,8 +637,8 @@ export class EmployeeJobPostService extends TenantAwareCrudService<EmployeeJobPo
 		// Publish dismiss event
 		try {
 			await this.pubSub.publish(MATCH_UPDATED_EVENT, { [MATCH_UPDATED_EVENT]: dismissed });
-		} catch (err) {
-			this.logger.warn(`PubSub publish failed: ${err.message}`);
+		} catch {
+			this.logger.warn('Match publication failed.');
 		}
 
 		return dismissed;

@@ -209,6 +209,19 @@ describe('EmployeeJobApplicationService', () => {
 	});
 
 	describe('generateProposal()', () => {
+		it('refuses protected mode before loading an application for legacy generation', async () => {
+			const env = process.env;
+			try {
+				process.env = { ...env, GAUZY_ANALYSIS_ENABLED: 'true' };
+				await expect(service.generateProposal('app-1')).rejects.toBeInstanceOf(ForbiddenException);
+				expect(mockRepo.findOne).not.toHaveBeenCalled();
+				expect(mockRepo.update).not.toHaveBeenCalled();
+				expect(mockAiService.generateProposal).not.toHaveBeenCalled();
+			} finally {
+				process.env = env;
+			}
+		});
+
 		it('should call AI service and update the application', async () => {
 			const existingApp = {
 				id: 'app-1',

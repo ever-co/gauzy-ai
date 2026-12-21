@@ -9,6 +9,7 @@ import { EmployeeJobApplication, EmployeeJobPost } from '@packages/entities';
 import { EmployeeJobApplicationFinalizeDto } from '@packages/dto/employeeJobApplicationFinalize.dto';
 import { GenerateProposalRequest } from '@packages/ai/generateProposalRequest';
 import { AiService } from '@packages/ai/ai.service';
+import { requireStandaloneAnalysis } from '@packages/ai/legacy-analysis';
 import { EmployeeJobApplicationCreateCommand } from './commands/employeeJobApplicationCreate.command';
 import { EmployeeJobApplicationStatusChangedEvent } from './events/employeeJobApplicationStatusChanged.event';
 import { applicationStatusChange } from './applicationStatus';
@@ -95,8 +96,8 @@ export class EmployeeJobApplicationService extends TenantAwareCrudService<Employ
 
 		this.logger.log(
 			created.automationTaskBlockers?.length
-				? `Application ${created.id} for Employee ${match.employeeId} / Job ${match.jobPostId} kept as a draft: ${created.automationTaskBlockers.join('; ')}`
-				: `Application ${created.id} submitted for Employee ${match.employeeId} / Job ${match.jobPostId}`
+				? 'Application kept as a draft.'
+				: 'Application submitted.'
 		);
 
 		// Reload: the stored row with the generated proposal and its relations
@@ -215,6 +216,7 @@ export class EmployeeJobApplicationService extends TenantAwareCrudService<Employ
 	 * submitted with the application; the stored ones are used when these are empty)
 	 */
 	async generateProposal(id: string, input: ProposalGenerationInput = {}): Promise<void> {
+		requireStandaloneAnalysis();
 		const existedEmployeeJobApplication = await this.repo.findOne({
 			where: { id, ...currentTenantWhere() },
 			relations: { jobPost: true, employeeJobPost: true },
@@ -234,15 +236,13 @@ export class EmployeeJobApplicationService extends TenantAwareCrudService<Employ
 			qa,
 		};
 
-		this.logger.debug(`Generate Proposal Request: ${JSON.stringify(generateProposalRequest)}`);
-
 		// Callers: the create command handler (the application flow, before the automation task is queued) and the
 		// explicit (re)generation endpoints; the proposal is stored so the person reviews what will be sent.
 		const generateProposalResponse = await this.aiService.generateProposal(
 			generateProposalRequest
 		);
 
-		this.logger.debug(`Generate Proposal Response: ${JSON.stringify(generateProposalResponse)}`);
+		requireStandaloneAnalysis();
 
 		const updateObj: any = {
 			proposal: generateProposalResponse.proposal,

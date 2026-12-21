@@ -6,8 +6,6 @@ import openai from '@packages/config/openai';
 import { AiService } from './ai.service';
 import { AiScoringService } from './ai-scoring.service';
 import { OpenAIService } from './openai/openai.service';
-import { ImageAnalyzeController } from './image-analyze.controller';
-import { ImageAnalyzeService } from './image-analyze.service';
 import { PromptsModule } from '@packages/prompts/prompts.module';
 
 @Module({
@@ -18,15 +16,12 @@ import { PromptsModule } from '@packages/prompts/prompts.module';
 		TypeOrmModule.forFeature([]),
 		PromptsModule,
 	],
-	controllers: [
-		ImageAnalyzeController
-	],
+	// Raw upload and URL routes carry no employee grant. Image reviews use protected-analysis.
 	providers: [
 		ConfigurationService,
 		AiService,
 		AiScoringService,
-		OpenAIService,
-		ImageAnalyzeService
+		OpenAIService
 	],
 	exports: [
 		AiService,
