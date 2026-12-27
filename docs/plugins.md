@@ -46,7 +46,7 @@ The contract lives in `packages/plugin` (`GauzyAiPlugin`, `definePlugin`, `Plugi
 | `source-db`           | job-source    | `packages/job-providers/provider-db`        | `SOURCE_DB_ENABLED=true`                         |
 | `match-scoring`       | ai            | `packages/ai` (`AiScoringService`)      | `OPENROUTER_API_KEY` is set                         |
 | `proposal-generation` | ai            | `packages/ai` (`AiService`)             | `OPENROUTER_API_KEY` is set                         |
-| `screenshot-analysis` | ai            | `packages/ai` (`ImageAnalyzeService`)   | always (deployment key or the tenant's own OpenAI key per request) |
+| `screenshot-analysis` | ai            | `packages/ai` (`ReviewModel`)           | always; used only by [protected analysis](protected-analysis.md), purpose `image` |
 | `langfuse`            | observability | `packages/prompts`                      | Langfuse keys set (otherwise the built-in catalog)  |
 | `novu`                | notifications | `packages/novu`                         | `NOVU_API_KEY` is set                               |
 | `trigger-dev`         | scheduling    | `packages/trigger`, `src/trigger`       | `TRIGGER_DEV_ENABLED=true`                          |

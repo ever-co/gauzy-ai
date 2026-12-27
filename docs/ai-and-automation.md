@@ -83,7 +83,7 @@ sequenceDiagram
 
 ### Langfuse Prompt Management
 
-Prompts live in [Langfuse](https://langfuse.com/), an open-source LLM engineering platform, where they are versioned, edited without a deployment and linked to the traces of the generations that used them. `PromptService` (`packages/prompts`) is the registry client; every AI call asks it for a prompt by name.
+Prompts live in [Langfuse](https://langfuse.com/), an open-source LLM engineering platform, where they are versioned and edited without a deployment. `PromptService` (`packages/prompts`) is the registry client; every AI call asks it for a prompt by name.
 
 | Config     | Env Var               | Description                                |
 | ---------- | --------------------- | ------------------------------------------ |
@@ -100,7 +100,7 @@ yarn prompts:seed --check    # report only (exit 1 when something would change)
 
 Each change creates a new prompt version labelled `production` in Langfuse. The catalog is the source of truth: a seed run replaces any production version whose text differs from the catalog, so an edit made in Langfuse lasts only until the next seed run; make lasting changes in the catalog (and seed), use `--check` to see what a run would replace. The `production` label is what runs.
 
-**Generation traces.** With the Langfuse keys set, the AI SDK's generation spans (`experimental_telemetry`) are exported to Langfuse through OpenTelemetry (`src/utils/tracer.ts`, `langfuse-vercel` exporter) and `promptTelemetry()` links each generation to the prompt version it ran with, so prompt changes can be compared on real traffic. `LANGFUSE_TRACING_ENABLED=false` keeps the prompt registry but turns the export off; `OTEL_ENABLED=true` additionally sends all spans to the OTLP endpoint (SigNoz by default). The tracer loads `.env` itself (it runs before the application's configuration module), so a local `.env` is enough.
+**Generation traces.** With the Langfuse keys set, the AI SDK's generation spans (`experimental_telemetry`) are exported to Langfuse through OpenTelemetry (`src/utils/tracer.ts`, `langfuse-vercel` exporter). Proposals, screening answers and scoring switch SDK tracing off per call (`promptTelemetry()`), because they carry employee profiles and answers, so they do not appear in Langfuse. `LANGFUSE_TRACING_ENABLED=false` keeps the prompt registry but turns the export off; `OTEL_ENABLED=true` additionally sends all spans to the OTLP endpoint (SigNoz by default). The tracer loads `.env` itself (it runs before the application's configuration module), so a local `.env` is enough.
 
 ### Prompt Strategy
 

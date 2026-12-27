@@ -182,12 +182,7 @@ curl -X POST https://api.gauzy.ai/api/ops/digest -H "X-SERVICE-TOKEN: $SERVICE_A
 
 ### Image Analysis
 
-OpenAI Vision-powered screenshot analysis (work-related or not, description, applications seen).
-
-| Method | Path                      | Body                                   | Description                                                                                       |
-| ------ | ------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/image/process`      | multipart, field `files` (1..n images) | Analyze uploaded images                                                                           |
-| `POST` | `/api/image/process-urls` | `{ "urls": ["https://..."] }` (1..10)  | Analyze images the API downloads itself (signed storage links work); public hosts and images only, `IMAGE_FETCH_MAX_BYTES` / `IMAGE_FETCH_TIMEOUT_MS` limits; an unreachable URL yields `success: false` with the reason |
+`POST /api/image/process` and `POST /api/image/process-urls` are retired and answer `404`. An image is reviewed only with the employee's approval, through [protected analysis](protected-analysis.md) (purpose `image`).
 
 ---
 
