@@ -29,9 +29,9 @@ What the API does today:
 -   **Job search**: per-employee search criteria run against every enabled job source — the [Ever Jobs API](https://github.com/ever-co/jobs) (25+ job boards), Upwork through its official API, and previously stored posts — on a schedule or on demand
 -   **AI matching and scoring**: every job ↔ employee match gets a 0–100 score with evidence, risk flags and a recommendation (OpenRouter / OpenAI through the Vercel AI SDK), with a minimum-rate rule for hourly work
 -   **Proposals and screening answers**: AI-written from the person's own template and the job post, for the person to review and send
--   **Screenshot analysis**: work-relatedness and activity description of uploaded screenshots or screenshot URLs
+-   **Image reviews**: a description of an image the employee approved for review, through [protected analysis](docs/protected-analysis.md) (off by default)
 -   **Notifications**: match alerts, application status, daily digests through [Novu](https://novu.co)
--   **Prompt registry and tracing**: prompts versioned in [Langfuse](https://langfuse.com) (built-in catalog as fallback), generations traced
+-   **Prompt registry and tracing**: prompts versioned in [Langfuse](https://langfuse.com) (built-in catalog as fallback)
 -   **Multi-tenant API**: GraphQL (with subscriptions) and REST; what a tenant owns (people, search criteria, matches, applications, tasks, credentials) is scoped to that tenant, while the job-post catalog gathered from public sources is shared by all; Ever ID (OpenID Connect) for people, API keys for machines, a service token for schedulers
 -   **Plugins**: job sources, AI functions, notifications, prompt registry and scheduling are plugins that can be switched per deployment (`GET /api/plugins`)
 
@@ -62,7 +62,7 @@ yarn start                 # http://localhost:3005 — GraphQL playground at /gr
 
 Without a PostgreSQL server, set `DB_TYPE=sqljs` and `DB_SYNCHRONIZE=true` in `.env`: the API then uses an embedded sql.js database that is **persisted to `gauzy-ai.db`** in the working directory (delete the file to start over; it may contain the credentials you configure, keep it out of version control). On PostgreSQL the schema is created and upgraded by migrations at startup (`DB_MIGRATIONS_RUN=true`).
 
-Nothing works without credentials for the capabilities you want: an **OpenRouter** key (`OPENROUTER_API_KEY`) for match scoring and proposal generation, an **OpenAI** key (`OPENAI_API_KEY`, or the tenant's own) for screenshot analysis, the Ever Jobs API URL and/or Upwork API credentials for job search, Langfuse keys for the prompt registry (optional), a Novu key for notifications (optional). `GET /api/plugins` shows what a running instance has enabled and why.
+Nothing works without credentials for the capabilities you want: an **OpenRouter** key (`OPENROUTER_API_KEY`) for match scoring and proposal generation, the Ever Jobs API URL and/or Upwork API credentials for job search, Langfuse keys for the prompt registry (optional), a Novu key for notifications (optional). `GET /api/plugins` shows what a running instance has enabled and why.
 
 ### Authentication
 

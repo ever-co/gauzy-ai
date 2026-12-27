@@ -14,6 +14,7 @@ import { EmployeeJobApplicationService } from './employeeJobApplication.service'
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { AiService } from '@packages/ai/ai.service';
+import { requireStandaloneAnalysis } from '@packages/ai/legacy-analysis';
 import { GenerateProposalRequest } from '@packages/ai/generateProposalRequest';
 import { CommandBus } from '@nestjs/cqrs';
 import { EmployeeJobApplicationCreateCommand } from './commands/employeeJobApplicationCreate.command';
@@ -106,13 +107,13 @@ export class EmployeeJobApplicationController implements CrudController<Employee
 		@Param('id')
 		id: string
 	): Promise<void> {
-		console.log(`GenerateProposal called with id: ${id}`);
+		requireStandaloneAnalysis();
 
 		// Note: we don't "await" because we want this to work in background asynchronously
 		// TODO: we should be using here some background processing queue / library and create a task for it
 		// E.g. https://github.com/taskforcesh/bullmq
-		this.service.generateProposal(id).catch((error) => {
-			console.log(`Error while generating proposal: ${error}`);
+		this.service.generateProposal(id).catch(() => {
+			console.warn('Proposal generation failed.');
 		});
 	}
 
@@ -130,12 +131,6 @@ export class EmployeeJobApplicationController implements CrudController<Employee
 		@ParsedBody()
 		dto: EmployeeJobApplicationFinalizeDto
 	): Promise<void> {
-		console.log(
-			`Finalize called with id: ${id} and parameters: ${JSON.stringify(
-				dto
-			)}`
-		);
-
 		await this.service.finalize(id, dto);
 	}
 
@@ -154,12 +149,6 @@ export class EmployeeJobApplicationController implements CrudController<Employee
 		@ParsedBody()
 		dto: EmployeeJobApplication
 	): Promise<ProcessedEmployeeJobApplication> {
-		console.log(
-			`EmployeeJobApplicationController Process with parameters: ${JSON.stringify(
-				dto
-			)}`
-		);
-
 		// we extract data from dto.jobPost and create new jobPost object in our DB IF it's not exists yet.
 		let jobPost: JobPost;
 
@@ -213,18 +202,6 @@ export class EmployeeJobApplicationController implements CrudController<Employee
 			employeeJobPost = await this.employeeJobPostRepository.findOne({
 				where: { employeeId, jobPostId: dto.jobPostId, ...currentTenantWhere() },
 			});
-		}
-
-		if (employeeJobPost) {
-			console.log(
-				`Employee Job Post information:  ${JSON.stringify(
-					employeeJobPost
-				)}`
-			);
-		} else {
-			console.log(
-				`Can't find existed Employee Job Post, creating a new one`
-			);
 		}
 
 		if (!employeeJobPost) {
@@ -322,12 +299,6 @@ export class EmployeeJobApplicationController implements CrudController<Employee
 		newEmployeeJobApplication.employeeJobPost = employeeJobPost;
 		newEmployeeJobApplication.employeeJobPostId = dto.employeeJobPostId;
 
-		console.log(
-			`Created Employee Job Application record in DB and suppose to trigger Saga:  ${JSON.stringify(
-				newEmployeeJobApplication
-			)}`
-		);
-
 		return {
 			...newEmployeeJobApplication,
 			automationTaskQueued: automationTaskBlockers.length === 0,
@@ -344,11 +315,11 @@ export class EmployeeJobApplicationController implements CrudController<Employee
 		@ParsedBody()
 		dto: EmployeeJobApplication
 	): Promise<EmployeeJobApplication> {
-		console.log(
-			`EmployeeJobApplicationController Pre-Process with parameters: ${JSON.stringify(
-				dto
-			)}`
-		);
+		// Check before creating a job or match. Manual drafts still use the ordinary tenant checks.
+		const generateDraft = !dto.proposal && !dto.isProposalGeneratedByAI;
+		if (generateDraft) {
+			requireStandaloneAnalysis();
+		}
 
 		// we extract data from dto.jobPost and create new jobPost object in our DB IF it's not exists yet.
 		let jobPost: JobPost;
@@ -372,13 +343,6 @@ export class EmployeeJobApplicationController implements CrudController<Employee
 			if (dto.jobPost) delete (dto.jobPost as { id?: string }).id; // create, never overwrite an existing post by id
 			jobPost = await this.jobPostRepository.save(dto.jobPost);
 		}
-
-		console.log(
-			`Job Post information:  ${JSON.stringify({
-				employeeId: dto.employeeId,
-				jobPostId: dto.jobPostId,
-			})}`
-		);
 
 		dto.jobPostId = jobPost.id;
 
@@ -410,18 +374,6 @@ export class EmployeeJobApplicationController implements CrudController<Employee
 			employeeJobPost = await this.employeeJobPostRepository.findOne({
 				where: { employeeId, jobPostId: dto.jobPostId, ...currentTenantWhere() },
 			});
-		}
-
-		if (employeeJobPost) {
-			console.log(
-				`Employee Job Post information:  ${JSON.stringify(
-					employeeJobPost
-				)}`
-			);
-		} else {
-			console.log(
-				`Can't find existed Employee Job Post, creating a new one`
-			);
 		}
 
 		if (!employeeJobPost) {
@@ -460,7 +412,7 @@ export class EmployeeJobApplicationController implements CrudController<Employee
 		// So:
 		// - if dto.proposal is empty and dto.isProposalGeneratedByAI = false, we will generate proposal using AI
 		// - in order to skip AI generation, client should send dto.isProposalGeneratedByAI = true or send already existed proposal in dto.proposal
-		if (!dto.proposal && !dto.isProposalGeneratedByAI) {
+		if (generateDraft) {
 			const generateProposalRequest: GenerateProposalRequest = {
 				description: dto.jobPost.description,
 				skills: dto.jobPost.skills,
@@ -470,22 +422,12 @@ export class EmployeeJobApplicationController implements CrudController<Employee
 				qa: dto.qa,
 			};
 
-			console.log(
-				`Employee Generate Proposal Request:  ${JSON.stringify(
-					generateProposalRequest
-				)}`
-			);
-
 			// We call AI here to generate proposal because we are not going to trigger "normal" process with AutomationTask here,
 			// but we will instead manually create proposal and send it to employee for review and approval.
 			const generateProposalResponse =
 				await this.aiService.generateProposal(generateProposalRequest);
 
-			console.log(
-				`Employee Generated Proposal Response:  ${JSON.stringify(
-					generateProposalResponse
-				)}`
-			);
+			requireStandaloneAnalysis();
 
 			dto.proposal = generateProposalResponse.proposal;
 
@@ -534,12 +476,6 @@ export class EmployeeJobApplicationController implements CrudController<Employee
 		newEmployeeJobApplication.jobPostId = dto.jobPostId;
 		newEmployeeJobApplication.employeeJobPost = employeeJobPost;
 		newEmployeeJobApplication.employeeJobPostId = dto.employeeJobPostId;
-
-		console.log(
-			`Saved Employee Job Application record in DB: ${JSON.stringify(
-				newEmployeeJobApplication
-			)}`
-		);
 
 		return newEmployeeJobApplication;
 	}

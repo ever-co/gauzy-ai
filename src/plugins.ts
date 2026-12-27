@@ -35,7 +35,7 @@ export const INSTALLED_PLUGINS: GauzyAiPlugin[] = [
 	definePlugin({
 		name: 'screenshot-analysis',
 		kind: 'ai',
-		description: 'Work-relatedness analysis of screenshots (POST /api/image/process, /process-urls; OpenAI vision model). Credentials are resolved per request: the deployment key or the tenant\'s own OpenAI key.',
+		description: 'Descriptions of separately approved images (POST /api/protected-analysis/jobs, purpose `image`). The model comes from GAUZY_ANALYSIS_TARGETS; see docs/protected-analysis.md.',
 		env: ['OPENAI_API_KEY', 'OPENAI_API_KEY_CURRENT', 'OPENAI_VISION_PREVIEW_MODEL'],
 		// always eligible: a tenant's TenantApiKey can supply the OpenAI credentials at request time
 	}),

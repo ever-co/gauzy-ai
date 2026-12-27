@@ -48,12 +48,6 @@ export class EmployeeJobApplicationCreateCommandHandler
 	): Promise<SubmittedEmployeeJobApplication> {
 		const { employeeJobApplication } = command;
 
-		console.log(
-			`EmployeeJobApplicationCreateCommandHandler executed with Employee Job Application details: ${JSON.stringify(
-				command.employeeJobApplication
-			)}`
-		);
-
 		const employeeId = employeeJobApplication.employeeId;
 		const jobPostId = employeeJobApplication.jobPostId;
 		const employeeJobPostId = employeeJobApplication.employeeJobPostId;
@@ -132,12 +126,6 @@ export class EmployeeJobApplicationCreateCommandHandler
 
 		await this.ensureProposal(createdEmployeeJobApplication, tenantId);
 
-		console.log(
-			`EmployeeJobApplicationCreateCommandHandler created Employee Job Application: ${JSON.stringify(
-				createdEmployeeJobApplication
-			)}`
-		);
-
 		// an automation task only for an application the automation can act on; otherwise it stays a draft
 		const blockers = automationTaskBlockers(createdEmployeeJobApplication);
 		if (!employee) {
@@ -145,9 +133,7 @@ export class EmployeeJobApplicationCreateCommandHandler
 		}
 		const submitted = Object.assign(createdEmployeeJobApplication, { automationTaskBlockers: blockers });
 		if (blockers.length) {
-			this.logger.warn(
-				`Application ${createdEmployeeJobApplication.id} kept as a draft, no automation task: ${blockers.join('; ')}`
-			);
+			this.logger.warn('Application kept as a draft. No automation task queued.');
 			return submitted;
 		}
 
@@ -185,10 +171,8 @@ export class EmployeeJobApplicationCreateCommandHandler
 				proposalTemplate: application.proposalTemplate,
 				qa: application.qa,
 			});
-		} catch (error) {
-			this.logger.warn(
-				`AI proposal generation failed for application ${application.id}: ${error instanceof Error ? error.message : String(error)}. Proceeding without proposal.`
-			);
+		} catch {
+			this.logger.warn('Proposal generation unavailable. Proceeding without proposal.');
 			return;
 		}
 		// the stored proposal and screening answers (the submitted ones completed by the AI)

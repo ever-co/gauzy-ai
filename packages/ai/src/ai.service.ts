@@ -9,6 +9,7 @@ import { GenerateProposalResponse } from './generateProposalResponse';
 import { AiQAResultSchema, AiQAResult } from './ai-qa-result.interface';
 import { ConfigurationService } from '@packages/config';
 import { PROMPT_NAMES, PromptService, promptTelemetry } from '@packages/prompts';
+import { requireStandaloneAnalysis } from './legacy-analysis';
 
 /**
  * AI service for proposal generation.
@@ -30,6 +31,7 @@ export class AiService {
 	async generateProposal(
 		generateProposalRequest: GenerateProposalRequest
 	): Promise<GenerateProposalResponse> {
+		requireStandaloneAnalysis();
 		if (!pluginEnabled(this.plugins, CAPABILITY_PLUGINS.proposalGeneration)) {
 			throw new ServiceUnavailableException('The proposal-generation plugin is disabled (GAUZY_AI_PLUGINS_DISABLED)');
 		}
@@ -77,17 +79,15 @@ export class AiService {
 			existingTemplate: employeeTextInfo,
 			jobDetails: jobDetailsInfo,
 		});
-
-		this.logger.debug(`Generating proposal for job: ${title} (prompt from ${proposalPrompt.source})`);
+		requireStandaloneAnalysis();
 
 		try {
 			const { text } = await generateText({
 				model: openrouter(modelName),
 				prompt: proposalPrompt.text,
-				experimental_telemetry: promptTelemetry('proposal-generation', proposalPrompt),
+				experimental_telemetry: promptTelemetry(),
 			});
-
-			this.logger.debug(`AI Generated Proposal: ${text?.substring(0, 100)}...`);
+			requireStandaloneAnalysis();
 
 			// Generate AI answers for screening questions if present
 			let qaResponse = generateProposalRequest.qa;
@@ -101,10 +101,8 @@ export class AiService {
 						modelName
 					);
 					qaResponse = JSON.stringify(qaResult.answers);
-				} catch (qaError) {
-					this.logger.warn(
-						`QA answer generation failed: ${qaError.message}. Returning original QA.`
-					);
+				} catch {
+					this.logger.warn('Screening answer generation failed. Returning original questions.');
 				}
 			}
 
@@ -113,9 +111,10 @@ export class AiService {
 				qa: qaResponse,
 			};
 
+			requireStandaloneAnalysis();
 			return generateProposalResponse;
 		} catch (error) {
-			this.logger.error(`Proposal generation failed: ${error.message}`);
+			this.logger.error('Proposal generation failed.');
 			throw error;
 		}
 	}
@@ -135,6 +134,7 @@ export class AiService {
 		modelName: string
 	): Promise<AiQAResult> {
 		const systemPrompt = await this.prompts.get(PROMPT_NAMES.qaAnswerGeneration);
+		requireStandaloneAnalysis();
 
 		const userPrompt = `## Screening Questions
 
@@ -157,12 +157,8 @@ Please answer each screening question based on the employee's profile and the jo
 			schema: AiQAResultSchema,
 			system: systemPrompt.text,
 			prompt: userPrompt,
-			experimental_telemetry: promptTelemetry('qa-answer-generation', systemPrompt),
+			experimental_telemetry: promptTelemetry(),
 		});
-
-		this.logger.debug(
-			`Generated ${object.answers.length} QA answer(s)`
-		);
 
 		return object;
 	}
