@@ -1,5 +1,6 @@
 import { AiService } from './ai.service';
 import { AiScoringService } from './ai-scoring.service';
+import { requireStandaloneAnalysis } from './legacy-analysis';
 import { generateObject, generateText } from 'ai';
 
 jest.mock('@packages/config', () => ({ ConfigurationService: jest.fn() }));
@@ -69,6 +70,23 @@ it('does not send screening questions or release a draft when protected review s
 	expect(prompts.get).toHaveBeenCalledTimes(1);
 	expect(generateObject).not.toHaveBeenCalled();
 });
+
+it.each([undefined, '', ' ', 'false'])(
+	'keeps the standalone path open when the mode is %p',
+	(mode) => {
+		if (mode === undefined) delete process.env.GAUZY_ANALYSIS_ENABLED;
+		else process.env.GAUZY_ANALYSIS_ENABLED = mode;
+		expect(requireStandaloneAnalysis).not.toThrow();
+	},
+);
+
+it.each(['true', 'TRUE', '1', 'false ', 'invalid'])(
+	'refuses the standalone path when the mode is %p',
+	(mode) => {
+		process.env.GAUZY_ANALYSIS_ENABLED = mode;
+		expect(requireStandaloneAnalysis).toThrow('Use an approved employee review.');
+	},
+);
 
 it('keeps the existing standalone proposal path without SDK content tracing', async () => {
 	(generateText as unknown as jest.Mock).mockResolvedValueOnce({
