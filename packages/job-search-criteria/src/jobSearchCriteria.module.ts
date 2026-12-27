@@ -4,6 +4,7 @@ import { NestjsQueryGraphQLModule } from '@ptc-org/nestjs-query-graphql';
 import { NestjsQueryTypeOrmModule } from '@ptc-org/nestjs-query-typeorm';
 import { Employee, JobSearchCriterion } from '@packages/entities';
 import { JobSearchCriterionDTO, UpworkJobsSearchCriterionDTO } from '@packages/dto';
+import { CriteriaReplacementController } from './criteria-replacement.controller';
 
 /**
  * GraphQL CRUD for per-employee job search criteria.
@@ -13,6 +14,7 @@ import { JobSearchCriterionDTO, UpworkJobsSearchCriterionDTO } from '@packages/d
  * (`createManyUpworkJobsSearchCriteria`, `deleteManyUpworkJobsSearchCriteria`, ...).
  */
 @Module({
+	controllers: [CriteriaReplacementController],
 	imports: [
 		TypeOrmModule.forFeature([JobSearchCriterion]),
 		NestjsQueryGraphQLModule.forFeature({
