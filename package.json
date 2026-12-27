@@ -97,7 +97,7 @@
 		"@vendia/serverless-express": "^4.12.6",
 		"ai": "^7.0.159",
 		"apollo-server-express": "^3.13.0",
-		"axios": "^1.21.0",
+		"axios": "^1.22.0",
 		"bcrypt": "^6.0.0",
 		"chalk": "^6.0.1",
 		"class-transformer": "^0.5.1",
