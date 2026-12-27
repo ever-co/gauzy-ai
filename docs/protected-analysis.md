@@ -1,6 +1,6 @@
 # Protected analysis jobs
 
-This optional API accepts a short-lived, signed Gauzy delegation for one employee's review. It does not accept a normal tenant API key. It performs no automatic application, hiring, employment, payroll or desktop action. Existing chat and scheduler tasks keep their own authorization. While it is enabled, and also when `GAUZY_ANALYSIS_ENABLED` holds anything other than `true`, `false` or a blank, the older proposal, screening, scoring and rescoring calls answer `403`. Manual drafts and criteria-only matching keep working. The older image routes are retired in every mode.
+This optional API accepts a short-lived, signed Gauzy delegation for one employee's review. It does not accept a normal tenant API key. It performs no automatic application, hiring, employment, payroll or desktop action. Existing chat and scheduler tasks keep their own authorization. While it is enabled, and also when `GAUZY_ANALYSIS_ENABLED` holds anything other than `true`, `false` or a blank, the older proposal, screening and scoring calls answer `403`. Manual drafts and criteria-only matching keep working. The older image routes are retired in every mode.
 
 ## Deployment
 
