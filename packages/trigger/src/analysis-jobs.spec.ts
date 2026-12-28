@@ -373,8 +373,8 @@ describe('protected analysis', () => {
 			const { job } = grant;
 			await api.enqueue({}, { grant: token });
 			const request = global.fetch;
-			global.fetch = async (...args) => {
-				const response = await request(...args);
+			global.fetch = async (input, init) => {
+				const response = await request(input, init);
 				if (change === 'scheduler')
 					process.env.TRIGGER_DEV_ENABLED = 'false';
 				else delete process.env.GAUZY_ANALYSIS_WORKER_KEY;
