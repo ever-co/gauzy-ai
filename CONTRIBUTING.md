@@ -1,6 +1,6 @@
 # Contributing to Ever Gauzy AI
 
-Thank you for considering a contribution. Ever Gauzy AI is part of the [Ever® Platform™](https://ever.co) and is developed in the open under the AGPL-3.0 license.
+Thank you for considering a contribution. Ever Gauzy AI is part of the [Ever® Platform™](https://ever.co) and is developed in the open under the Apache-2.0 license.
 
 ## Before you start
 
@@ -49,7 +49,7 @@ CI runs the same on every pull request.
 -   One topic per PR, with a description of *why* and *what*, and how it was verified.
 -   Keep the PR green (lint, types, tests, build) and respond to review comments; automated review runs on every PR.
 -   Commit messages follow Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
--   By contributing you agree that your contribution is licensed under the AGPL-3.0 like the rest of the project.
+-   By contributing you agree that your contribution is licensed under the Apache-2.0 like the rest of the project.
 
 ## Code of conduct
 
