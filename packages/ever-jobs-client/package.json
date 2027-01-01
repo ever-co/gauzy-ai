@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "HTTP client for the Ever Jobs API (job search and analysis) with the TypeScript interfaces that mirror its DTOs.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

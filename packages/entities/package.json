@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "TypeORM entities of the Gauzy AI database: tenants, API keys, organizations, users, employees, search criteria, job posts, matches, applications, automation tasks and source configurations.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

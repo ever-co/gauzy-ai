@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Prompt registry of Gauzy AI: prompts versioned in Langfuse with the built-in catalog as fallback, plus AI SDK telemetry helpers.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

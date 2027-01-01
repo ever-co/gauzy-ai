@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Tenant API keys of Gauzy AI: the machine credential of a tenant and its optional OpenAI credentials, readable and updatable over GraphQL.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

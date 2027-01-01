@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Job sources of Gauzy AI: the IJobProvider contract and the built-in providers for the Ever Jobs API, Upwork's official API and the local catalog.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

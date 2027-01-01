@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Job matches of Gauzy AI: employee-to-job-post records with AI scores, the matching step after a crawl, and the browse/rescore/dismiss API with subscriptions.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

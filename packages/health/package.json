@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Health check of Gauzy AI: database probe with a deadline, uptime and version, as GET /api/health and the healthCheck GraphQL query.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",
