@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Per-tenant source configurations of Gauzy AI: OAuth2 credentials and settings per job source over GraphQL, with secret masking and tenant-scoped lookups for providers.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

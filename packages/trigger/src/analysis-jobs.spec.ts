@@ -137,6 +137,8 @@ describe('protected analysis', () => {
 				);
 			}
 			const action = String(url).split('/').pop();
+			if (action !== 'read' && action !== 'return')
+				throw new Error('Unexpected analysis callback');
 			calls.push(action);
 			expect(headers.Authorization).toBeUndefined();
 			expect(
@@ -227,6 +229,49 @@ describe('protected analysis', () => {
 		expect(trigger).not.toHaveBeenCalled();
 		expect(calls).toEqual([]);
 	});
+	it.each(['disabled', 'worker', 'policy', 'peer', 'scheduler'])(
+		'does not dispatch after revocation during admission (%s)',
+		async (change) => {
+			const repo = data.getRepository(ProtectedAnalysisJob);
+			const insert = repo.insert.bind(repo);
+			const spy = jest
+				.spyOn(repo, 'insert')
+				.mockImplementationOnce(async (row) => {
+					const result = await insert(row);
+					if (change === 'disabled')
+						process.env.GAUZY_ANALYSIS_ENABLED = 'false';
+					if (change === 'worker')
+						delete process.env.GAUZY_ANALYSIS_WORKER_KEY;
+					if (change === 'policy')
+						process.env.GAUZY_ANALYSIS_RULES = '[]';
+					if (change === 'peer')
+						process.env.GAUZY_ANALYSIS_PEER_ORIGIN =
+							'https://other.example';
+					if (change === 'scheduler')
+						process.env.TRIGGER_DEV_ENABLED = 'false';
+					return result;
+				});
+			try {
+				await expect(
+					api.enqueue({}, { grant: token }),
+				).resolves.toEqual({
+					job: grant.job,
+					state: 'denied',
+				});
+				expect(trigger).not.toHaveBeenCalled();
+				expect(calls).toEqual([]);
+				expect(
+					await repo.findOneByOrFail({ job: grant.job }),
+				).toMatchObject({
+					state: 'denied',
+					sealed: null,
+				});
+			} finally {
+				spy.mockRestore();
+			}
+		},
+	);
+
 	it('queues no delegation or content and atomically claims each job once, even across conflicting submissions', async () => {
 		const { job } = grant;
 		await api.enqueue({}, { grant: token });
@@ -279,6 +324,7 @@ describe('protected analysis', () => {
 			await api.enqueue({}, { grant: token });
 			const jobs = data.getRepository(ProtectedAnalysisJob);
 			const row = await jobs.findOneByOrFail({ job });
+			if (!row.sealed) throw new Error('Missing test receipt');
 			const bytes = Buffer.from(row.sealed, 'base64url');
 			bytes[12] ^= 1;
 			const sealed =
@@ -321,6 +367,27 @@ describe('protected analysis', () => {
 		}
 	});
 
+	it.each(['scheduler', 'worker'])(
+		'stops after the read when the %s is disabled',
+		async (change) => {
+			const { job } = grant;
+			await api.enqueue({}, { grant: token });
+			const request = global.fetch;
+			global.fetch = async (input, init) => {
+				const response = await request(input, init);
+				if (change === 'scheduler')
+					process.env.TRIGGER_DEV_ENABLED = 'false';
+				else delete process.env.GAUZY_ANALYSIS_WORKER_KEY;
+				return response;
+			};
+			await expect(api.run(headers, { job })).resolves.toEqual({
+				job,
+				state: 'denied',
+			});
+			expect(calls).toEqual(['read']);
+		},
+	);
+
 	it('denies a queued job if the scoped grant is withdrawn', async () => {
 		await api.enqueue({}, { grant: token });
 		process.env.GAUZY_ANALYSIS_RULES = '[]';
@@ -357,7 +424,9 @@ describe('protected analysis', () => {
 		}
 	});
 	it('rejects shared deployment or model credentials across organizations', () => {
-		const [target] = JSON.parse(process.env.GAUZY_ANALYSIS_TARGETS);
+		const targets = process.env.GAUZY_ANALYSIS_TARGETS;
+		if (!targets) throw new Error('Missing test targets');
+		const [target] = JSON.parse(targets);
 		for (const change of [
 			{ deployment: 'other' },
 			{ tokenEnv: 'GAUZY_ANALYSIS_MODEL_OTHER' },

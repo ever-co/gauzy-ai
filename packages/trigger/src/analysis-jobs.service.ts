@@ -84,19 +84,28 @@ export class AnalysisJobs {
 		this.trigger = trigger;
 	}
 
+	private requireDispatch() {
+		const mode = process.env.GAUZY_ANALYSIS_DISPATCH;
+		requireValid(
+			mode === 'inline' ||
+				(mode === 'trigger' &&
+					process.env.TRIGGER_DEV_ENABLED === 'true' &&
+					this.trigger.isEnabled() &&
+					(process.env.GAUZY_ANALYSIS_WORKER_KEY?.length ?? 0) >= 32),
+		);
+		return mode;
+	}
+
 	private authorize(token: string) {
 		const grant = verifyAnalysisGrant(token);
 		const origin = destination(process.env.GAUZY_ANALYSIS_PEER_ORIGIN);
 		const target = this.model.authorize(grant);
+		const dispatch = this.requireDispatch();
 		return {
 			grant,
 			origin,
-			fingerprint: sha([
-				token,
-				origin,
-				target,
-				process.env.GAUZY_ANALYSIS_DISPATCH,
-			]),
+			dispatch,
+			fingerprint: sha([token, origin, target, dispatch]),
 		};
 	}
 
@@ -126,15 +135,8 @@ export class AnalysisJobs {
 		only(body, ['grant']);
 		const token = body.grant;
 		requireValid(typeof token === 'string');
-		const { grant, fingerprint } = this.authorize(token);
+		const { grant, fingerprint, dispatch } = this.authorize(token);
 		const { job } = grant;
-		const inline = process.env.GAUZY_ANALYSIS_DISPATCH === 'inline';
-		requireValid(
-			inline ||
-				(process.env.GAUZY_ANALYSIS_DISPATCH === 'trigger' &&
-					this.trigger.isEnabled() &&
-					(process.env.GAUZY_ANALYSIS_WORKER_KEY?.length ?? 0) >= 32),
-		);
 		// Expired grants cannot be resubmitted. Sweep old receipts on each authorized admission.
 		await this.jobs.delete({ expires: LessThanOrEqual(timestamp()) });
 		try {
@@ -150,8 +152,10 @@ export class AnalysisJobs {
 			requireValid(stored.fingerprint === fingerprint);
 			return this.summary(stored);
 		}
-		if (inline) return this.run(job);
 		try {
+			// A grant or worker can be withdrawn while the receipt is persisted.
+			requireValid(this.authorize(token).fingerprint === fingerprint);
+			if (dispatch === 'inline') return this.run(job);
 			requireValid(
 				await this.trigger.trigger(TRIGGER_TASKS.protectedAnalysis, {
 					job,
@@ -191,12 +195,8 @@ export class AnalysisJobs {
 	}
 
 	async run(job: string) {
-		requireValid(
-			isJob(job) &&
-				(process.env.GAUZY_ANALYSIS_DISPATCH === 'inline' ||
-					(process.env.GAUZY_ANALYSIS_DISPATCH === 'trigger' &&
-						this.trigger.isEnabled())),
-		);
+		requireValid(isJob(job));
+		this.requireDispatch();
 		const row = await this.lookup(job);
 		// Claim before any read. The conditional update applies across concurrent workers and API replicas.
 		if (

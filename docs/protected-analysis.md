@@ -1,10 +1,10 @@
 # Protected analysis jobs
 
-This optional API accepts a short-lived, signed Gauzy delegation for one employee's review. It does not accept a normal tenant API key. It performs no automatic application, hiring, employment, payroll or desktop action. Existing chat and scheduler tasks keep their own authorization. Enabling this route does not disable older endpoints. Restrict any legacy flows separately if the protected API must be the sole route.
+This optional API accepts a short-lived, signed Gauzy delegation for one employee's review. It does not accept a normal tenant API key. It performs no automatic application, hiring, employment, payroll or desktop action. Existing chat and scheduler tasks keep their own authorization. While it is enabled, and also when `GAUZY_ANALYSIS_ENABLED` holds anything other than `true`, `false` or a blank, the older proposal, screening and scoring calls answer `403`. Manual drafts and criteria-only matching keep working. The older image routes are retired in every mode.
 
 ## Deployment
 
-Start with `GAUZY_ANALYSIS_ENABLED` unset. Apply the registered database migration with the regular release procedure. Provision separate Ed25519 keys on each service. Keep the private keys in separate secret stores, use exact HTTPS origins without a trailing slash and synchronize the system clocks. Exclude these paths and their headers and bodies from proxy and tracing capture.
+Start with `GAUZY_ANALYSIS_ENABLED` unset or blank. Apply the registered database migration with the regular release procedure. Provision separate Ed25519 keys on each service. Keep the private keys in separate secret stores, use exact HTTPS origins without a trailing slash and synchronize the system clocks. Exclude these paths and their headers and bodies from proxy and tracing capture.
 
 | Setting | Required value |
 | --- | --- |

@@ -117,7 +117,7 @@ describe('EmployeeJobPostService', () => {
 
 		configService = {
 			aiMatchThreshold: jest.fn().mockReturnValue(60),
-			aiScoringModel: jest.fn().mockReturnValue('openai/gpt-4o-mini'),
+			aiScoringModel: jest.fn().mockReturnValue('Qwen/Qwen4-35B-A3B'),
 			novuMatchNotifyThreshold: jest.fn().mockReturnValue(80),
 		};
 
@@ -154,7 +154,36 @@ describe('EmployeeJobPostService', () => {
 		jest.clearAllMocks();
 	});
 
+	it('refuses protected mode before loading an employee for a legacy rescore', async () => {
+		const env = process.env;
+		try {
+			process.env = { ...env, GAUZY_ANALYSIS_ENABLED: 'true' };
+			repo.findOneOrFail = jest.fn();
+			await expect(service.rescoreMatch('match-1')).rejects.toMatchObject({ status: 403 });
+			expect(repo.findOneOrFail).not.toHaveBeenCalled();
+			expect(aiScoringService.scoreMatch).not.toHaveBeenCalled();
+		} finally {
+			process.env = env;
+		}
+	});
+
 	describe('match', () => {
+		it('keeps criteria-only matching in protected mode without scoring or score notifications', async () => {
+			const env = process.env;
+			try {
+				process.env = { ...env, GAUZY_ANALYSIS_ENABLED: 'true' };
+				await service.match([mockJobPost as any]);
+				expect(commandBus.execute).toHaveBeenCalledTimes(1);
+				const match = (commandBus.execute as jest.Mock).mock.calls[0][0].employeeJobPosts[0];
+				expect(match.scoredAt).toBeUndefined();
+				expect(match.matchScore).toBeUndefined();
+				expect(aiScoringService.scoreMatch).not.toHaveBeenCalled();
+				expect(novuService.sendMatchAlert).not.toHaveBeenCalled();
+			} finally {
+				process.env = env;
+			}
+		});
+
 		it('should match jobs to employees and create EmployeeJobPost records', async () => {
 			await service.match([mockJobPost as any]);
 

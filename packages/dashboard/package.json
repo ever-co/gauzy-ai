@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Dashboard statistics of Gauzy AI: match and application totals, score distribution and recent activity per tenant or employee over GraphQL.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

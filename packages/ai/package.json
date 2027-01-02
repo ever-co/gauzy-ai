@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "AI functions of Gauzy AI: job-employee match scoring, proposal and screening-answer generation (OpenRouter via the Vercel AI SDK) and screenshot analysis (OpenAI vision).",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

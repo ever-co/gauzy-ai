@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Configuration of Gauzy AI: typed environment access, TypeORM connection options, entity list, PostgreSQL migrations and the shared periodic-job schedules.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

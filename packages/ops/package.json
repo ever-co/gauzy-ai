@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Operations of Gauzy AI: cross-tenant maintenance jobs (daily digest, stale-task cleanup, pending-match scoring), the /api/ops service-token endpoints and the in-process cron scheduler.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

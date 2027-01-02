@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Automation task queue of Gauzy AI: commands prepared for the employee's client-side companion, with REST/GraphQL CRUD and CQRS creation.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

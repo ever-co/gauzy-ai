@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Employees of Gauzy AI: tenant-scoped shadow records with the profile fields used by AI scoring, REST/GraphQL CRUD, the profile mutation and seed data.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

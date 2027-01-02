@@ -122,9 +122,10 @@ class TracingShutdown implements OnApplicationShutdown {
 		UserModule,
 		// EmployeeJobApplicationModule before EmployeeJobPostModule: Nest registers routes in module order, and
 		// `GET api/employee/job/:id` would otherwise capture `GET api/employee/job/application` (the list).
+		// JobSearchCriteriaModule too: `PUT api/employee/job/:id` would capture `PUT api/employee/job/search-criteria`.
 		EmployeeJobApplicationModule,
-		EmployeeJobPostModule,
 		JobSearchCriteriaModule,
+		EmployeeJobPostModule,
 		EmployeeModule,
 		JobPostModule,
 		AutomationTaskModule,
