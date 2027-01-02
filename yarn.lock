@@ -14754,7 +14754,7 @@ js-string-escape@^1.0.1:
   resolved "https://registry.yarnpkg.com/js-tokens/-/js-tokens-4.0.0.tgz#19203fb59991df98e3a287050d4647cdeaf32499"
   integrity sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==
 
-js-yaml@5.5.0, js-yaml@^5.5.0:
+js-yaml@5.5.0:
   version "5.5.0"
   resolved "https://registry.yarnpkg.com/js-yaml/-/js-yaml-5.5.0.tgz#ec843f09ffb2a54b6758a41eee109a1815d16442"
   integrity sha512-paNr4LFIFPjeeSmwNYdrb8FafLLG/Cr2Af3GjbsHJ5CxIjH4r0c2emlmRdAtpPAieP1gRVzk6buBbVP5gBMGAg==
@@ -14762,19 +14762,26 @@ js-yaml@5.5.0, js-yaml@^5.5.0:
     argparse "^3.0.3"
 
 js-yaml@^3.13.1:
-  version "3.14.1"
-  resolved "https://registry.yarnpkg.com/js-yaml/-/js-yaml-3.14.1.tgz#dae812fdb3825fa306609a8717383c50c36a0537"
-  integrity sha512-okMH7OXXJ7YrN9Ok3/SXrnu4iX9yOk+25nqX4imS2npuvTYDmo/QEZoqwZkYaIDk3jVvBOTOIEgEhaLOynBS9g==
+  version "3.16.1"
+  resolved "https://registry.yarnpkg.com/js-yaml/-/js-yaml-3.16.1.tgz#912593f2c3fd596ef42045a7b3ebc385fd574af6"
+  integrity sha512-GchxiaprixHMafHAfgVFV6IL6jG4g0WdtCtbXh1RmTrqKuCsvvnbmnHAIxjrcq2n5XM3vpU5RBrFKpR1aZlgCw==
   dependencies:
     argparse "^1.0.7"
     esprima "^4.0.0"
 
 js-yaml@^4.1.0:
-  version "4.1.1"
-  resolved "https://registry.yarnpkg.com/js-yaml/-/js-yaml-4.1.1.tgz#854c292467705b699476e1a2decc0c8a3458806b"
-  integrity sha512-qQKT4zQxXl8lLwBtHMWwaTcGfFOZviOJet3Oy/xmGk2gZH677CJM9EvtfdSkgWcATZhj/55JZ0rmy3myCT5lsA==
+  version "4.4.1"
+  resolved "https://registry.yarnpkg.com/js-yaml/-/js-yaml-4.4.1.tgz#7bd3bb0b0f185ed3a1dcbd9d58990027c918a2f8"
+  integrity sha512-svwIS0SE9q6RonYg6FL30Xo+7Lia6Rr4/YcsYiOjxmxjiMQIiaAtB/qD8/8hgmyEJ+UM1eckVlHRbN9Ambu6VQ==
   dependencies:
     argparse "^2.0.1"
+
+js-yaml@^5.5.0:
+  version "5.7.0"
+  resolved "https://registry.yarnpkg.com/js-yaml/-/js-yaml-5.7.0.tgz#2320f969980715fef690367d69adbd3d1b327913"
+  integrity sha512-CA3rknHSGShsUUTKqxYOFiED5LyEVufr5trNeTW7N3Ex+blpzZ4q7z0Ltqal0mZBoJYpWr++A89Rz6JSTPTaEg==
+  dependencies:
+    argparse "^3.0.3"
 
 jsbn@~0.1.0:
   version "0.1.1"
