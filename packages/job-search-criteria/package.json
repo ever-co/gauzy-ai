@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Per-employee job search criteria of Gauzy AI: GraphQL CRUD (canonical and legacy Upwork-named operations) with hooks that keep criteria within the caller's tenant.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

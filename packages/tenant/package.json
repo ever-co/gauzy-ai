@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Tenants of Gauzy AI: read-only GraphQL access to the caller's own tenant and the nestjs-query authorizers that scope every tenant-owned type.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

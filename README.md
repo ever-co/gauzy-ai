@@ -1,6 +1,6 @@
 # Ever Gauzy AI Platform
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Node 26](https://img.shields.io/badge/node-%3E%3D26-brightgreen.svg)](.nvmrc)
 [![CI](https://github.com/ever-co/gauzy-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/ever-co/gauzy-ai/actions/workflows/ci.yml)
 
@@ -137,7 +137,11 @@ If you discover any issue regarding security, please disclose the information re
 
 ## 📄 License
 
-This software is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). Copyright © 2020-present, [Ever Co. LTD](https://ever.co).
+Ever® Gauzy AI™ is open source under the [Apache License, Version 2.0](LICENSE). Copyright © 2020-present, Ever Co. LTD (see [NOTICE](NOTICE)).
+
+You may use, change and distribute it, in open-source and in closed-source products, under the terms of that license.
+
+We support the open-source community. If you're building awesome non-profit/open-source projects, we're happy to help with a free hosting option (subject to [acceptance criteria](https://github.com/ever-co/gauzy/wiki/Free-license-and-hosting-for-Non-profit-and-Open-Source-projects)). Feel free to contact us at <mailto:ever@ever.co> to make a request.
 
 ## ™️ Trademarks
 
@@ -150,4 +154,4 @@ All other brand and product names are trademarks, registered trademarks or servi
 
 ## ©️ Copyright
 
-#### Copyright © 2020-present, Ever Co. LTD. All rights reserved
+### Copyright © 2020-present, Ever Co. LTD

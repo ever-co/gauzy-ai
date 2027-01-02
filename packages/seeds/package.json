@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Database seeding for Gauzy AI development and demos: sample employees and job search criteria, run at start-up on an empty database or via yarn seed.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

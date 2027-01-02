@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "GraphQL object/input types (nestjs-query DTOs) and REST body classes of Gauzy AI, with the tenant authorizer and hooks on every tenant-scoped type.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

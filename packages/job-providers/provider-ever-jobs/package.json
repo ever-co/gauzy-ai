@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Gauzy AI job source \"ever-jobs\": job postings from the boards the Ever Jobs API aggregates, mapped to JobPost entities, with a liveness check.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

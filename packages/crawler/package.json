@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Job crawler of Gauzy AI: runs every employee's search criteria against the enabled job sources, stores the results through CQRS and verifies stored postings for liveness.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

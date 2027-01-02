@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Authentication and authorization for Gauzy AI: tenant API keys, Ever ID (OpenID Connect) tokens, legacy tenant JWTs, the service token, guards and GraphQL WebSocket auth.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

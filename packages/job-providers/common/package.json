@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Job provider contract of Gauzy AI: the IJobProvider interface, SearchCriterion, LivenessResult and the JOB_PROVIDERS_TOKEN injection token.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",

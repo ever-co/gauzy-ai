@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Job-post catalog of Gauzy AI: shared JobPost rows from every source, REST/GraphQL CRUD, the CQRS upsert that starts matching, and the liveness check.",
 	"private": true,
-	"license": "AGPL-3.0",
+	"license": "Apache-2.0",
 	"homepage": "https://gauzy.ai",
 	"repository": {
 		"type": "git",
